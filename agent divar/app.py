@@ -12,6 +12,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
 
+from helpers import build_divar_search_url, is_valid_divar_ad_url
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
@@ -173,16 +175,23 @@ class App(tk.Tk):
         self.c_message.delete("1.0","end"); self.c_message.insert("1.0",row[4])
 
     def open_search(self):
-        city=self.c_city.get().strip() or "iran"
-        keywords=self.c_keywords.get().strip() or self.c_category.get().strip()
-        city_slug=city.lower().replace(" ","-") if city.isascii() else "iran"\n        url=f"https://divar.ir/s/{quote_plus(city_slug)}"
-        if keywords:url += f"?q={quote_plus(keywords)}"
+        try:
+            url = build_divar_search_url(
+                self.c_city.get(), self.c_keywords.get() or self.c_category.get()
+            )
+        except ValueError as exc:
+            messagebox.showwarning("شهر نامعتبر", str(exc))
+            return
         webbrowser.open(url)
 
     def save_lead(self):
         url=self.l_url.get().strip()
-        if not url.startswith("https://divar.ir/"):
-            messagebox.showwarning("لینک نامعتبر","لینک معتبر آگهی دیوار را وارد کنید."); return
+        if not is_valid_divar_ad_url(url):
+            messagebox.showwarning(
+                "لینک نامعتبر",
+                "فقط لینک HTTPS آگهی با دامنه واقعی divar.ir و مسیر /v/ پذیرفته می‌شود.",
+            )
+            return
         if not self.l_title.get().strip():
             messagebox.showwarning("ورودی ناقص","عنوان آگهی را وارد کنید."); return
         try:

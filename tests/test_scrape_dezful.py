@@ -160,6 +160,7 @@ class ScraperTests(unittest.TestCase):
             return "/system/bin/am" if command == "am" else None
 
         with patch.object(scraper.sys, "platform", "linux"), patch.dict(scraper.os.environ, {"TERMUX_VERSION": "0.118", "PREFIX": "/data/data/com.termux/files/usr"}, clear=True), patch.object(scraper.shutil, "which", side_effect=which), patch.object(scraper.subprocess, "run") as run:
+            run.return_value.returncode = 0
             self.assertTrue(scraper.open_url_for_platform("https://example.com"))
         self.assertEqual(run.call_args.args[0], ["/system/bin/am", "start", "-a", "android.intent.action.VIEW", "-d", "https://example.com", "-p", "com.android.chrome"])
     def test_map_picker_opens_divar_and_parses_pasted_link(self):

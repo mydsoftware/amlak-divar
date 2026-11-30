@@ -678,8 +678,8 @@ def process_extraction(conn: sqlite3.Connection, state: Dict[str, Any], targets:
             if start_date is not None and end_date is not None and published is None:
                 skipped_unknown_date += 1
                 save_state(state)
-                say("Tarikhe daghigh baraye filter peyda nashod; agahi dar queue mimanad.")
-                return
+                say("Tarikhe daghigh peyda nashod; baraye jologiri az takrare bi-nahayat, in agahi az filter tarikhi rad shod.")
+                progress["pending"].pop(0)
             elif start_date is not None and end_date is not None and published.date() > end_date:
                 progress["pending"].pop(0)
             elif start_date is not None and end_date is not None and published.date() < start_date and bbox is None:

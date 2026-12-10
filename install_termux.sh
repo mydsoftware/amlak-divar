@@ -18,27 +18,18 @@ pkg update -y
 echo "[2/5] نصب وابستگی‌های بومی اندروید"
 pkg install -y python git python-numpy python-pandas python-requests
 
-echo "[3/5] نصب وابستگی‌های Python"
+echo "[3/5] نصب وابستگی‌های Python از آینه قابل دسترس"
 python -m pip install -r requirements-termux.txt -i https://mirror-pypi.runflare.com/simple
 
 echo "[4/5] ساخت پوشه‌های داده"
 mkdir -p data/backup output
 
 echo "[5/5] بررسی نصب"
-if ! python - <<'PY'
-import jdatetime, numpy, openpyxl, pandas, requests
-print("Python dependencies: OK")
-print("pandas:", pandas.__version__)
-print("numpy:", numpy.__version__)
-PY
-then
-  echo "خطا: بسته‌های NumPy/Pandas با نسخه Python این Termux سازگار نیستند."
-  echo "Termux را از نسخه به‌روز F-Droid یا GitHub نصب کنید؛ نسخه قدیمی Google Play ممکن است ABI ناسازگار داشته باشد."
-  exit 1
-fi
+python termux_healthcheck.py
 
-chmod +x run_termux.sh run_dashboard_termux.sh
+chmod +x run_termux.sh run_dashboard_termux.sh install_termux.sh
 echo
 echo "نصب کامل شد."
 echo "برای منوی اجرا: ./run_termux.sh"
+echo "برای بررسی سلامت بعدی: python termux_healthcheck.py"
 echo "برای داشبورد موبایل: ./run_dashboard_termux.sh"

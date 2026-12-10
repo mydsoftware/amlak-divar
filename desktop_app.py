@@ -25,7 +25,8 @@ class DesktopApp(tk.Tk):
         self.settings=load_settings()
         self.geometry("1180x780"); self.minsize(980,650)
         self.option_add("*Font","Tahoma 9")
-        recover_stale_tasks()\n        self.worker=AutomationWorker(); self.worker.start()
+        recover_stale_tasks()
+        self.worker=AutomationWorker(); self.worker.start()
         self.protocol("WM_DELETE_WINDOW",self.close)
         self._style(); self._build(); self.refresh_all()
         if self.settings.get("auto_daily_reports"):

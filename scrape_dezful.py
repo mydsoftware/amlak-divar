@@ -22,6 +22,7 @@ import requests
 import divar_map
 import neighborhoods
 import osm_city_index
+import market_analytics
 
 API_BASE = "https://api.divar.ir/v8"
 SEARCH_URL = f"{API_BASE}/postlist/w/search"
@@ -175,6 +176,7 @@ def db_connect() -> sqlite3.Connection:
         )
     """)
     conn.commit()
+    market_analytics.ensure_schema(conn)
     migrate_legacy_excel(conn)
     return conn
 
@@ -689,12 +691,6 @@ def process_extraction(conn: sqlite3.Connection, state: Dict[str, Any], targets:
                 save_state(state)
                 continue
 
-            exists = conn.execute("SELECT id FROM listings WHERE token=?", (token,)).fetchone()
-            if exists:
-                progress["pending"].pop(0)
-                save_state(state)
-                continue
-
             try:
                 detail_payload = request_json("GET", f"{DETAIL_URL}/{token}")
             except requests.HTTPError as exc:
@@ -924,6 +920,8 @@ def reset_collection(conn: sqlite3.Connection, state: Dict[str, Any]) -> None:
             backup_conn.close()
         say(f"Backup data haye ghabli: {backup_path}")
     conn.execute("DELETE FROM listings")
+    conn.execute("DELETE FROM listing_observations")
+    conn.execute("DELETE FROM market_snapshots")
     conn.commit()
     state["categories"] = {}
     state["settings"] = {}

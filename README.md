@@ -214,6 +214,16 @@ python campaign_engine.py create --name "جذب فایل آپارتمان" --cat
 
 ## فاز هشتم: داشبورد و گزارش‌های مدیریتی
 
+ثبت هزینه واقعی کمپین:
+```bash
+python campaign_engine.py cost 1 250000 --add
+```
+عدد شناسه را با شناسه کمپین جایگزین کنید؛ بدون `--add` مقدار هزینه واقعی جایگزین می‌شود.
+
+اجرای سریع در ویندوز:
+- `run_campaign_manager.bat`
+- `run_campaign_report.bat`
+
 ساخت گزارش:
 ```bash
 python campaign_reports.py --period daily

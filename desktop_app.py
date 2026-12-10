@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 from automation_engine import (AutomationWorker, assistant_answer, build_daily_summary,
-    enqueue, list_tasks, prioritize_leads, set_paused, is_paused, schedule_daily_jobs)
+    enqueue, list_tasks, prioritize_leads, set_paused, is_paused, schedule_daily_jobs, recover_stale_tasks)
 from product_tools import create_backup, restore_backup
 from update_manager import check_latest_release
 from config_manager import load_settings, save_settings
@@ -25,7 +25,7 @@ class DesktopApp(tk.Tk):
         self.settings=load_settings()
         self.geometry("1180x780"); self.minsize(980,650)
         self.option_add("*Font","Tahoma 9")
-        self.worker=AutomationWorker(); self.worker.start()
+        recover_stale_tasks()\n        self.worker=AutomationWorker(); self.worker.start()
         self.protocol("WM_DELETE_WINDOW",self.close)
         self._style(); self._build(); self.refresh_all()
         if self.settings.get("auto_daily_reports"):

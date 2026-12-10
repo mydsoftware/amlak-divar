@@ -22,7 +22,7 @@ DB = DATA / "automation.sqlite3"
 CRM_DB = ROOT / "agent divar" / "data" / "leads.sqlite3"
 STOP = threading.Event()
 PAUSE = threading.Event()
-TASK_TYPES = {"scrape", "market_report", "campaign_report", "backup", "daily_report"}
+TASK_TYPES = {"scrape", "market_report", "market_intelligence", "campaign_report", "backup", "daily_report"}
 
 
 def connect(db_path: str | Path = DB) -> sqlite3.Connection:
@@ -207,6 +207,10 @@ def execute_task(task: dict[str, Any]) -> None:
         return
     if kind == "market_report":
         subprocess.run([sys.executable, str(ROOT / "market_report.py")], cwd=ROOT, check=True, timeout=3600)
+    elif kind == "market_intelligence":
+        from market_intelligence import build_intelligence_report, export_report
+        report = build_intelligence_report(ROOT / "data" / "amlak.sqlite3")
+        export_report(report, ROOT / "output")
     elif kind == "campaign_report":
         subprocess.run([sys.executable, str(ROOT / "campaign_reports.py")], cwd=ROOT, check=True, timeout=3600)
     elif kind == "backup":
@@ -238,7 +242,7 @@ def schedule_daily_jobs(db_path: str | Path = DB) -> list[int]:
     existing = list_tasks(db_path, limit=500)
     signatures = {(x["task_type"], x["recurring_minutes"]) for x in existing if x["status"] in {"queued", "running"}}
     created = []
-    for kind in ("market_report", "campaign_report", "backup", "daily_report"):
+    for kind in ("market_report", "market_intelligence", "campaign_report", "backup", "daily_report"):
         if (kind, 1440) not in signatures:
             created.append(enqueue(kind, recurring_minutes=1440, priority=30, db_path=db_path))
     return created

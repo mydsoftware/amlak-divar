@@ -16,7 +16,8 @@
 - مدیریت وظایف پس‌زمینه، توقف/ادامه، تلاش مجدد با تأخیر و بازیابی وظایف رهاشده
 - چند Worker مستقل با claim اتمیک SQLite؛ از اجرای هم‌زمان دو استخراج روی یک بانک خودداری کنید.
 - استخراج زمان‌بندی‌شده با سهمیه هر دسته و محله اختیاری
-- گزارش روزانه، گزارش بازار و گزارش کمپین
+- گزارش روزانه، گزارش آماری بازار، تحلیل فرصت‌های احتمالی قیمت و گزارش کمپین
+- تطبیق فایل با نیاز خریدار بر اساس نوع ملک، محله، بودجه، متراژ، اتاق و سال ساخت
 - امتیازدهی سرنخ‌ها بر اساس رضایت، تازگی و مرحله فروش و پیشنهاد اقدام بعدی
 - دستیار فارسی مبتنی بر قواعد برای پرسش درباره صف، سرنخ و گزارش
 - تنظیمات اولیه شهر، سهمیه و فاصله تکرار در `config.json`
@@ -26,6 +27,8 @@
 
 ## فرمان‌های اتوماسیون
 ```bash
+python market_intelligence.py
+python automation_engine.py enqueue market_intelligence
 python automation_engine.py schedule-daily
 python automation_engine.py enqueue scrape --payload "{\"targets\":{\"apartment-sell\":100,\"house-villa-sell\":100,\"plot-old\":100},\"districts\":[]}" --every 1440
 python automation_engine.py worker

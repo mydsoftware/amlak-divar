@@ -84,7 +84,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "SELECT name FROM sqlite_master WHERE type='table'"
     )}
     if "listings" in tables:
-        for record in conn.execute("SELECT token,payload,saved_at FROM listings"):
+        for record in conn.execute("SELECT token,payload,saved_at FROM listings").fetchall():
             token, payload, saved_at = record[0], record[1], record[2]
             if not token or not payload:
                 continue

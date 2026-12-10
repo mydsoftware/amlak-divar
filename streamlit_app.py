@@ -60,7 +60,12 @@ filtered = df[
     & df["seller_type"].isin(selected_sellers)
 ].copy()
 priced = filtered[filtered["price_per_meter"].notna() & (filtered["price_per_meter"] > 0)]
-insights = build_dashboard_insights(filtered.to_dict(orient="records"), snapshots)
+filtered_snapshots = [
+    row for row in snapshots
+    if row.get("category") in selected_categories
+    and row.get("neighborhood") in selected_neighborhoods
+]
+insights = build_dashboard_insights(filtered.to_dict(orient="records"), filtered_snapshots)
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("تعداد آگهی‌ها", f"{len(filtered):,}")

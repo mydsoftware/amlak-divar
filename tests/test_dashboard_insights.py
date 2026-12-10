@@ -8,7 +8,7 @@ class DashboardInsightsTests(unittest.TestCase):
         return [{
             "token": str(i), "title": "ملک نمونه", "category": "آپارتمان",
             "neighborhood": "بهاران", "price_per_meter": price,
-            "area": 100, "total_price": price * 100, "url": "https://divar.ir/v/" + str(i),
+            "area": 100, "total_price": (float(str(price).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))) * 100) if price not in (None, "") else None, "url": "https://divar.ir/v/" + str(i),
         } for i, price in enumerate(prices)]
 
     def test_group_metrics_and_discount_opportunity(self):

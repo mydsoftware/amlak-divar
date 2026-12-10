@@ -30,7 +30,7 @@ def main():
             elif choice=="4": set_paused(True); print("safe motavaqef shod.")
             elif choice=="5": set_paused(False); print("safe edame yaft.")
             elif choice=="6":
-                for x in prioritize_leads(): print(f"#{x['id']} | emtiyaz {x['priority_score']} | {x['title']} | {x['next_action']}")
+                for x in prioritize_leads(): print(f"#{x['id']} | emtiyaz {x['priority_score']} | sarnakh dar CRM")
             elif choice=="7": print(assistant_answer(input("soal: ")))
             elif choice=="8": print(build_daily_summary())
             elif choice=="9":

@@ -15,10 +15,10 @@ def ask(label: str, default: str = "") -> str:
 def show_campaigns():
     rows = list_campaigns()
     if not rows:
-        print("هنوز کمپینی ثبت نشده است.")
+        print("Hanooz hich campaigni sabt nashode ast.")
         return
     for row in rows:
-        print(f"#{row['id']} | {row['name']} | {row['city']} | {row['category']} | {row['status']} | {row['starts_at'] or 'بدون شروع'} تا {row['ends_at'] or 'بدون پایان'}")
+        print(f"#{row['id']} | {row['name']} | {row['city']} | {row['category']} | {row['status']} | {row['starts_at'] or 'bedoon shoroo'} تا {row['ends_at'] or 'bedoon payan'}")
 
 
 def create():
@@ -30,7 +30,7 @@ def create():
     budget = float(ask("بودجه برنامه‌ریزی‌شده (تومان)", "0").replace(",", ""))
     goal = ask("هدف کمپین", "جذب فایل و سرنخ معتبر")
     start = ask("تاریخ شروع YYYY-MM-DD (خالی=امروز)")
-    end = ask("تاریخ پایان YYYY-MM-DD (خالی=بدون پایان)")
+    end = ask("تاریخ پایان YYYY-MM-DD (خالی=bedoon payan)")
     variants = [x.strip() for x in ask("نسخه‌های پیام با | جدا شوند").split("|") if x.strip()]
     campaign_id = create_campaign(
         name, category=category, city=city, target_audience=audience,
@@ -38,16 +38,16 @@ def create():
         starts_at=start or None, ends_at=end or None,
         message_variants=variants,
     )
-    print(f"کمپین با شناسه {campaign_id} ساخته شد.")
+    print(f"Campaign ba ID {campaign_id} sakht shod.")
 
 
 def change_status():
     show_campaigns()
     campaign_id = int(ask("شناسه کمپین"))
-    print("وضعیت‌ها:", ", ".join(sorted(STATUSES)))
+    print("vaziyat ha:", ", ".join(sorted(STATUSES)))
     value = ask("وضعیت جدید")
     set_campaign_status(campaign_id, value)
-    print("وضعیت به‌روزرسانی شد.")
+    print("vaziyat beroozresani shod.")
 
 
 def show_metrics():
@@ -61,7 +61,7 @@ def show_metrics():
 def add_event():
     show_campaigns()
     campaign_id = int(ask("شناسه کمپین"))
-    print("رویدادها:", ", ".join(f"{key}={value}" for key, value in EVENT_TYPES.items()))
+    print("rooydad ha:", ", ".join(f"{key}={value}" for key, value in EVENT_TYPES.items()))
     event_type = ask("کد رویداد")
     lead_text = ask("شناسه سرنخ (اختیاری)")
     details = ask("توضیحات/نام نسخه پیام")
@@ -69,7 +69,7 @@ def add_event():
         campaign_id, event_type, lead_id=int(lead_text) if lead_text else None,
         details=details,
     )
-    print(f"رویداد {event_id} ثبت شد.")
+    print(f"Rooydad {event_id} sabt shod.")
 
 
 def update_cost():
@@ -78,7 +78,7 @@ def update_cost():
     amount = float(ask("هزینه واقعی (تومان)").replace(",", ""))
     add = ask("به هزینه قبلی اضافه شود؟ (y/n)", "y").lower() == "y"
     update_actual_cost(campaign_id, amount, add=add)
-    print("هزینه واقعی ثبت شد.")
+    print("هزینه واقعی sabt shod.")
 
 
 def main():
@@ -91,21 +91,21 @@ def main():
         "6": ("ثبت هزینه واقعی", update_cost),
     }
     while True:
-        print("\n=== مدیریت کمپین‌های املاک ===")
+        print("\n=== Modiriat Campaign haye Amlak ===")
         for key, (label, _) in actions.items():
             print(f"{key}) {label}")
-        print("0) خروج")
-        choice = input("انتخاب: ").strip()
+        print("0) khorooj")
+        choice = input("entekhab: ").strip()
         if choice == "0":
             return
         action = actions.get(choice)
         if not action:
-            print("گزینه نامعتبر است.")
+            print("gozine namotabar ast.")
             continue
         try:
             action[1]()
         except (ValueError, KeyError) as exc:
-            print(f"خطا: {exc}")
+            print(f"khata: {exc}")
 
 
 if __name__ == "__main__":

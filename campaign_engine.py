@@ -197,11 +197,16 @@ def update_actual_cost(
     with connect(db_path) as con:
         if not con.execute("SELECT 1 FROM campaigns WHERE id=?", (campaign_id,)).fetchone():
             raise ValueError("کمپین پیدا نشد.")
-        operator = "+" if add else "="
-        con.execute(
-            f"UPDATE campaigns SET actual_cost=actual_cost {operator} ?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-            (float(amount), campaign_id),
-        )
+        if add:
+            con.execute(
+                "UPDATE campaigns SET actual_cost=actual_cost + ?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (float(amount), campaign_id),
+            )
+        else:
+            con.execute(
+                "UPDATE campaigns SET actual_cost=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (float(amount), campaign_id),
+            )
 
 
 def record_event(

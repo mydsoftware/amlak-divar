@@ -11,6 +11,7 @@ fi
 
 echo "[1/5] به‌روزرسانی مخازن Termux"
 pkg update -y
+pkg upgrade -y
 pkg install -y tur-repo
 pkg update -y
 
@@ -24,12 +25,17 @@ echo "[4/5] ساخت پوشه‌های داده"
 mkdir -p data/backup output
 
 echo "[5/5] بررسی نصب"
-python - <<'PY'
+if ! python - <<'PY'
 import jdatetime, numpy, openpyxl, pandas, requests
 print("Python dependencies: OK")
 print("pandas:", pandas.__version__)
 print("numpy:", numpy.__version__)
 PY
+then
+  echo "خطا: بسته‌های NumPy/Pandas با نسخه Python این Termux سازگار نیستند."
+  echo "Termux را از نسخه به‌روز F-Droid یا GitHub نصب کنید؛ نسخه قدیمی Google Play ممکن است ABI ناسازگار داشته باشد."
+  exit 1
+fi
 
 chmod +x run_termux.sh run_dashboard_termux.sh
 echo

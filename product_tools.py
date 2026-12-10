@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """پشتیبان‌گیری امن، بازیابی و انتقال داده‌های برنامه."""
 from __future__ import annotations
-import argparse, hashlib, json, os, shutil, sqlite3, tempfile, zipfile
+import argparse, hashlib, json, os, shutil, sqlite3, sys, tempfile, zipfile
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 BACKUP_DIR = ROOT / "data" / "backup"
 ALLOWED = {"data/amlak.sqlite3","agent divar/data/leads.sqlite3","data/progress.json","data/dezful_osm_index.json","data/neighborhoods_dezful.geojson"}
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024

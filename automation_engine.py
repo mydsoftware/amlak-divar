@@ -374,7 +374,7 @@ def build_daily_summary() -> dict[str, Any]:
 
 def assistant_answer(question: str) -> str:
     q = question.strip().casefold()
-    if any(x in q for x in ("اولویت", "پیگیری", "سرنخ")):
+    if any(x in q for x in ("اولویت", "پیگیری", "سرنخ", "olaviyat", "peygiri", "sarnakh")):
         leads = prioritize_leads(limit=5)
         if not leads:
             return "Hanooz sarnakhi baraye olaviyat bandi sabt nashode ast."
@@ -382,10 +382,10 @@ def assistant_answer(question: str) -> str:
         for x in leads:
             lines.append(f"#{x['id']} | emtiyaz {x['priority_score']} | sarnakh dar CRM")
         return "\n".join(lines)
-    if any(x in q for x in ("صف", "وظیفه", "کارهای خودکار")):
+    if any(x in q for x in ("صف", "وظیفه", "کارهای خودکار", "safe", "vazife", "karhaye khodkar")):
         rows = list_tasks(limit=15)
         return "\n".join([f"#{x['id']} {x['task_type']} | {x['status']} | talash {x['attempts']}" for x in rows]) or "Safe vazayef khali ast."
-    if any(x in q for x in ("گزارش", "امروز", "خلاصه")):
+    if any(x in q for x in ("گزارش", "امروز", "خلاصه", "gozaresh", "emrooz", "kholase")):
         r = build_daily_summary()
         return (f"Kholase emrooz: agahi {r['ads']}, sarnakh {r['leads']}, sarnakh motabar {r['qualified_leads']}, "
                 f"moshtari {r['customers']}, vazayefe moavagh {r['pending_tasks']}, failed {r['failed_tasks']}.")

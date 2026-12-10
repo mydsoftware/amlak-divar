@@ -10,6 +10,8 @@ while true; do
   echo "2) ساخت گزارش بازار"
   echo "3) اجرای داشبورد موبایل"
   echo "4) اجرای آزمون‌ها"
+  echo "5) مدیریت کمپین‌ها"
+  echo "6) گزارش Excel و PDF کمپین‌ها"
   echo "0) خروج"
   read -r -p "انتخاب: " choice
   case "$choice" in
@@ -17,6 +19,8 @@ while true; do
     2) python market_report.py ;;
     3) python mobile_dashboard.py ;;
     4) python -m unittest discover -s tests -v ;;
+    5) python campaign_manager.py ;;
+    6) python campaign_reports.py ;;
     0) exit 0 ;;
     *) echo "گزینه نامعتبر است." ;;
   esac

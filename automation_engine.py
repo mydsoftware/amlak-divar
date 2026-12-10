@@ -412,7 +412,7 @@ def main() -> None:
     sub.add_parser("schedule-daily")
     args = parser.parse_args()
     if args.cmd == "enqueue":
-        print(f"وظیفه #{enqueue(args.task, json.loads(args.payload), due_at=args.at, recurring_minutes=args.every, priority=args.priority)} sabt shod.")
+        print(f"vazife #{enqueue(args.task, json.loads(args.payload), due_at=args.at, recurring_minutes=args.every, priority=args.priority)} sabt shod.")
     elif args.cmd == "run-once":
         print("Yek vazife ejra shod." if run_once() else "Vazife amade vojood nadarad ya safe motavaqef ast.")
     elif args.cmd == "pause":

@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from dashboard_data import load_dashboard_data
+from dashboard_insights import build_dashboard_insights
 
 
 def build_html(db_path: str | Path) -> str:
@@ -20,6 +21,7 @@ def build_html(db_path: str | Path) -> str:
     priced = [x["price_per_meter"] for x in listings
               if x.get("price_per_meter") and x["price_per_meter"] > 0]
     median = statistics.median(priced) if priced else None
+    insights = build_dashboard_insights(listings, snapshots)
     rows = []
     for item in listings[:500]:
         title = escape(str(item.get("title") or "بدون عنوان"))
@@ -32,6 +34,19 @@ def build_html(db_path: str | Path) -> str:
         link = f'<a href="{escape(url, quote=True)}" rel="noopener">مشاهده</a>' if url.startswith("https://divar.ir/") else "—"
         rows.append(f"<tr><td>{title}</td><td>{category}</td><td>{district}</td><td>{area}</td><td>{price}</td><td>{ppm}</td><td>{link}</td></tr>")
     table = "".join(rows) or '<tr><td colspan="7">هنوز آگهی‌ای در بانک ثبت نشده است.</td></tr>'
+    group_rows = "".join(
+        f'<tr><td>{escape(str(x["category"]))}</td><td>{escape(str(x["neighborhood"]))}</td><td>{x["sample_size"]}</td><td>{x["median_price_per_meter"]:,}</td><td>{escape(x["confidence"])}</td></tr>'
+        for x in insights["groups"][:30]
+    ) or '<tr><td colspan="5">نمونه کافی برای تحلیل وجود ندارد.</td></tr>'
+    opportunity_rows = "".join(
+        f'<tr><td>{escape(x["title"])}</td><td>{escape(x["neighborhood"])}</td><td>{x["price_per_meter"]:,}</td><td>{x["reference_price_per_meter"]:,}</td><td>{x["discount_percent"]:.1f}٪</td><td><a href="{escape(x["url"], quote=True)}" rel="noopener">مشاهده</a></td></tr>'
+        for x in insights["opportunities"][:30]
+        if x["url"].startswith("https://divar.ir/")
+    ) or '<tr><td colspan="6">فرصت تأییدشده‌ای با نمونه مرجع کافی پیدا نشد.</td></tr>'
+    trend_rows = "".join(
+        f'<tr><td>{escape(str(x["neighborhood"]))}</td><td>{escape(str(x["category"]))}</td><td>{x["change_percent"]:+.1f}٪</td><td>{escape(str(x["latest_date"]))}</td></tr>'
+        for x in insights["trends"][:20]
+    ) or '<tr><td colspan="4">برای محاسبه روند، حداقل دو snapshot لازم است.</td></tr>'
     median_text = f"{median:,.0f} تومان" if median is not None else "—"
     return f"""<!doctype html>
 <html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -53,6 +68,10 @@ a,button{{color:#0757a6}}.actions{{display:flex;gap:12px;flex-wrap:wrap;margin:1
 <div class="card">تعداد snapshot<div class="value">{len(snapshots):,}</div></div>
 </div>
 <div class="actions"><a href="/export.csv">دریافت خروجی CSV</a><a href="/">بازخوانی صفحه</a></div>
+<section><h2>تحلیل بازار به تفکیک محله</h2><div class="table-wrap"><table><thead><tr><th>نوع ملک</th><th>محله</th><th>نمونه</th><th>میانه هر متر (تومان)</th><th>اعتبار نمونه</th></tr></thead><tbody>{group_rows}</tbody></table></div></section>
+<section><h2>فرصت‌های قیمتی نیازمند بررسی</h2><p class="note">مقایسه قیمت پیشنهادی آگهی با میانه نمونه مرجع؛ به معنی قطعی بودن زیرقیمت نیست.</p><div class="table-wrap"><table><thead><tr><th>ملک</th><th>محله</th><th>قیمت متری</th><th>مرجع متری</th><th>اختلاف</th><th>لینک</th></tr></thead><tbody>{opportunity_rows}</tbody></table></div></section>
+<section><h2>تغییرات تاریخی قیمت</h2><div class="table-wrap"><table><thead><tr><th>محله</th><th>نوع ملک</th><th>تغییر میانه</th><th>آخرین ثبت</th></tr></thead><tbody>{trend_rows}</tbody></table></div></section>
+<section><h2>کیفیت داده‌ها</h2><p>فاقد قیمت متری: {insights["data_quality"]["missing_price_per_meter"]:,} | فاقد متراژ: {insights["data_quality"]["missing_area"]:,} | محله نامشخص: {insights["data_quality"]["unknown_neighborhood"]:,}</p></section>
 <section><h2>آخرین آگهی‌ها</h2><div class="table-wrap"><table><thead><tr><th>عنوان</th><th>دسته</th><th>محله</th><th>متراژ</th><th>قیمت کل</th><th>قیمت متری</th><th>لینک</th></tr></thead><tbody>{table}</tbody></table></div></section>
 <p class="note">سرور فقط روی localhost اجرا می‌شود و به شبکه عمومی متصل نیست.</p></main></html>"""
 

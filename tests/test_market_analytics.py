@@ -51,6 +51,18 @@ class MarketAnalyticsTests(unittest.TestCase):
         self.assertEqual(group["previous_snapshot_date"], "2026-12-01")
         self.assertEqual(group["change_percent"], 20.0)
 
+
+    def test_legacy_listings_are_backfilled_into_observations(self):
+        self.add_listing("legacy-a", "آپارتمان", "بهاران", 30_000_000)
+        # Re-running the schema migration must not duplicate the baseline row.
+        ensure_schema(self.conn)
+        ensure_schema(self.conn)
+        rows = self.conn.execute(
+            "SELECT token, payload FROM listing_observations WHERE token='legacy-a'"
+        ).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertIn("بهاران", rows[0]["payload"])
+
     def test_same_day_snapshot_is_upserted(self):
         self.add_listing("a", "زمین", "مرکز", 5_000_000)
         build_market_report(self.conn, date(2026, 12, 1))

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from campaign_engine import (
     campaign_metrics, create_campaign, list_campaigns, record_event,
-    set_campaign_status,
+    set_campaign_status, update_actual_cost,
 )
 
 
@@ -61,6 +61,12 @@ class CampaignEngineTests(unittest.TestCase):
                             ends_at="2026-12-01", db_path=self.db)
         with self.assertRaises(ValueError):
             create_campaign("بودجه منفی", budget=-1, db_path=self.db)
+
+    def test_actual_cost_can_be_set_and_incremented(self):
+        campaign_id = create_campaign("کمپین هزینه", db_path=self.db)
+        update_actual_cost(campaign_id, 120000, db_path=self.db)
+        update_actual_cost(campaign_id, 30000, add=True, db_path=self.db)
+        self.assertEqual(campaign_metrics(campaign_id, self.db)["actual_cost"], 150000)
 
     def test_event_cannot_reference_another_campaign_lead(self):
         first = create_campaign("اول", db_path=self.db)

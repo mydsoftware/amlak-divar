@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """نسخه دسکتاپ فارسی ویندوز برای مدیریت استخراج، اتوماسیون و سرنخ‌ها."""
 from __future__ import annotations
-import json, sqlite3, subprocess, sys, threading, webbrowser
+import json, os, sqlite3, subprocess, sys, threading, webbrowser
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
@@ -13,7 +13,8 @@ from product_tools import create_backup, restore_backup
 from update_manager import check_latest_release
 from version import APP_NAME, APP_VERSION
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parent
+os.chdir(ROOT)
 CRM=ROOT/"agent divar"/"data"/"leads.sqlite3"
 class DesktopApp(tk.Tk):
     def __init__(self):
@@ -24,7 +25,6 @@ class DesktopApp(tk.Tk):
         self.worker=AutomationWorker(); self.worker.start()
         self.protocol("WM_DELETE_WINDOW",self.close)
         self._style(); self._build(); self.refresh_all()
-        self.after(2500,self.refresh_all)
 
     def _style(self):
         style=ttk.Style(self)

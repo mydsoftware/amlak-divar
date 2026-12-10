@@ -12,6 +12,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed --name AmlakDivar 
   --hidden-import scrape_dezful --hidden-import divar_map --hidden-import neighborhoods ^
   --hidden-import osm_city_index --hidden-import market_analytics --hidden-import campaign_reports ^
   --hidden-import openpyxl --hidden-import jdatetime --hidden-import pandas --hidden-import requests ^
+  --add-data "data\neighborhoods_dezful.geojson;data" ^
   desktop_app.py
 if errorlevel 1 goto failed
 if exist "installer\AmlakDivarSetup.iss" (

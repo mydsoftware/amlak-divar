@@ -3,7 +3,7 @@
 """رابط متنی فارسی برای مدیریت کمپین در ویندوز و Termux."""
 from campaign_engine import (
     EVENT_TYPES, STATUSES, campaign_metrics, create_campaign,
-    list_campaigns, record_event, set_campaign_status,
+    list_campaigns, record_event, set_campaign_status, update_actual_cost,
 )
 
 
@@ -72,6 +72,15 @@ def add_event():
     print(f"رویداد {event_id} ثبت شد.")
 
 
+def update_cost():
+    show_campaigns()
+    campaign_id = int(ask("شناسه کمپین"))
+    amount = float(ask("هزینه واقعی (تومان)").replace(",", ""))
+    add = ask("به هزینه قبلی اضافه شود؟ (y/n)", "y").lower() == "y"
+    update_actual_cost(campaign_id, amount, add=add)
+    print("هزینه واقعی ثبت شد.")
+
+
 def main():
     actions = {
         "1": ("ساخت کمپین جدید", create),
@@ -79,6 +88,7 @@ def main():
         "3": ("تغییر وضعیت کمپین", change_status),
         "4": ("شاخص‌های کمپین", show_metrics),
         "5": ("ثبت رویداد/پیگیری", add_event),
+        "6": ("ثبت هزینه واقعی", update_cost),
     }
     while True:
         print("\n=== مدیریت کمپین‌های املاک ===")

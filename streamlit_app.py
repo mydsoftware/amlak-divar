@@ -8,6 +8,7 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard_data import load_dashboard_data
+from dashboard_insights import build_dashboard_insights
 
 st.set_page_config(page_title="داشبورد بازار املاک دزفول", page_icon="🏠",
                    layout="wide", initial_sidebar_state="expanded")
@@ -59,12 +60,56 @@ filtered = df[
     & df["seller_type"].isin(selected_sellers)
 ].copy()
 priced = filtered[filtered["price_per_meter"].notna() & (filtered["price_per_meter"] > 0)]
+insights = build_dashboard_insights(filtered.to_dict(orient="records"), snapshots)
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("تعداد آگهی‌ها", f"{len(filtered):,}")
 c2.metric("دارای قیمت متری", f"{len(priced):,}")
 c3.metric("میانه قیمت هر متر", f"{priced['price_per_meter'].median():,.0f}" if not priced.empty else "—", "تومان")
 c4.metric("تعداد محله‌ها", f"{filtered['neighborhood'].nunique():,}")
+
+
+st.divider()
+st.header("تحلیل هوشمند بازار")
+st.caption(insights["methodology"])
+a1, a2, a3 = st.columns(3)
+a1.metric("گروه‌های محله و نوع ملک", f"{insights['group_count']:,}")
+a2.metric("فرصت‌های نیازمند بررسی", f"{len(insights['opportunities']):,}")
+a3.metric("تغییرات تاریخی قابل محاسبه", f"{len(insights['trends']):,}")
+
+with st.expander("جدول میانه قیمت و اعتبار نمونه", expanded=True):
+    if insights["groups"]:
+        st.dataframe(pd.DataFrame(insights["groups"]), use_container_width=True, hide_index=True)
+    else:
+        st.info("داده قیمت متری برای تحلیل وجود ندارد.")
+
+st.subheader("فایل‌های دارای اختلاف قیمت با مرجع")
+if insights["opportunities"]:
+    opp_df = pd.DataFrame(insights["opportunities"][:100])
+    st.dataframe(
+        opp_df,
+        use_container_width=True,
+        hide_index=True,
+        column_config={"url": st.column_config.LinkColumn("لینک آگهی", display_text="مشاهده")},
+    )
+else:
+    st.info("با حداقل ۵ نمونه مرجع در محله یا نوع ملک و اختلاف حداقل ۱۰ درصد، فرصتی شناسایی نشد.")
+
+q = insights["data_quality"]
+st.caption(
+    f"کیفیت داده: فاقد قیمت متری {q['missing_price_per_meter']:,} | "
+    f"فاقد متراژ {q['missing_area']:,} | محله نامشخص {q['unknown_neighborhood']:,} | "
+    f"فاقد مرجع کافی {q['insufficient_reference_count']:,}"
+)
+if insights["trends"]:
+    st.subheader("تغییرات تاریخی میانه قیمت")
+    trend_df = pd.DataFrame(insights["trends"])
+    fig = px.bar(
+        trend_df, x="change_percent", y="neighborhood", color="category",
+        orientation="h", hover_data=["previous_date", "latest_date", "sample_size"],
+        labels={"change_percent": "تغییر میانه (%)", "neighborhood": "محله", "category": "نوع ملک"},
+    )
+    st.plotly_chart(fig, use_container_width=True)
 
 st.divider()
 left, right = st.columns([1.2, 1])

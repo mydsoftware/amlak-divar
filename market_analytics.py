@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import statistics
@@ -76,6 +77,37 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_listing_observations_token_time
         ON listing_observations(token, observed_at)
     """)
+
+    # Backfill one baseline observation for legacy listings. The unique
+    # (token, fingerprint) constraint makes this migration safe to rerun.
+    tables = {row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'"
+    )}
+    if "listings" in tables:
+        for record in conn.execute("SELECT token,payload,saved_at FROM listings"):
+            token, payload, saved_at = record[0], record[1], record[2]
+            if not token or not payload:
+                continue
+            try:
+                parsed = json.loads(payload)
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            try:
+                canonical = json.dumps(
+                    parsed, ensure_ascii=False, sort_keys=True,
+                    default=str, separators=(",", ":")
+                )
+            except (TypeError, ValueError):
+                continue
+            fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            conn.execute(
+                """INSERT OR IGNORE INTO listing_observations
+                   (token, observed_at, fingerprint, payload)
+                   VALUES (?, ?, ?, ?)""",
+                (str(token), str(saved_at or datetime.now().isoformat()), fingerprint, payload),
+            )
     conn.commit()
 
 

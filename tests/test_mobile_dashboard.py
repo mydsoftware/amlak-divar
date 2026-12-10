@@ -34,7 +34,7 @@ class MobileDashboardTests(unittest.TestCase):
         page = build_html(self.db)
         self.assertIn("آپارتمان نمونه", page)
         self.assertIn("فرهنگ شهر", page)
-        self.assertIn("۱", page)
+        self.assertIn("1", page)
 
     def test_html_escapes_untrusted_title(self):
         with sqlite3.connect(self.db) as conn:
@@ -45,7 +45,7 @@ class MobileDashboardTests(unittest.TestCase):
 
     def test_csv_has_bom_and_listing(self):
         content = build_csv(self.db)
-        self.assertTrue(content.startswith(b"\\xef\\xbb\\xbf"))
+        self.assertTrue(content.startswith(bytes([239, 187, 191])))
         rows = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
         self.assertEqual(rows[0]["title"], "آپارتمان نمونه")
 

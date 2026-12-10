@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html
 import sqlite3
+import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -17,7 +18,8 @@ from openpyxl.utils import get_column_letter
 
 from campaign_engine import DEFAULT_DB, EVENT_TYPES, VALID_CONSENT, connect, refresh_scheduled_statuses
 
-DEFAULT_LISTINGS_DB = Path(__file__).resolve().parent / "data" / "amlak.sqlite3"
+DEFAULT_ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+DEFAULT_LISTINGS_DB = DEFAULT_ROOT / "data" / "amlak.sqlite3"
 EVENT_LABELS = {**EVENT_TYPES, "lead": "ثبت سرنخ", "qualified": "سرنخ معتبر"}
 
 

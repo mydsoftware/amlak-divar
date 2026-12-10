@@ -12,6 +12,8 @@ while true; do
   echo "4) اجرای آزمون‌ها"
   echo "5) مدیریت کمپین‌ها"
   echo "6) گزارش Excel و PDF کمپین‌ها"
+  echo "7) مدیریت اتوماسیون و دستیار فارسی"
+  echo "8) اجرای Worker پس‌زمینه"
   echo "0) خروج"
   read -r -p "انتخاب: " choice
   case "$choice" in
@@ -21,6 +23,8 @@ while true; do
     4) python -m unittest discover -s tests -v ;;
     5) python campaign_manager.py ;;
     6) python campaign_reports.py ;;
+    7) python automation_manager.py ;;
+    8) python automation_engine.py worker ;;
     0) exit 0 ;;
     *) echo "گزینه نامعتبر است." ;;
   esac

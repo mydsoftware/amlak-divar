@@ -735,7 +735,7 @@ def process_extraction(conn: sqlite3.Connection, state: Dict[str, Any], targets:
                     added += 1
                     added_by_category[slug] += 1
                     export_counter += 1
-                    say(f"Agahi sabt shod: {row_id} | {row['عنوان'][:60]}")
+                    say(f"Agahi sabt shod: {row_id}")
                 if export_counter >= 10:
                     try:
                         export_excel(conn)

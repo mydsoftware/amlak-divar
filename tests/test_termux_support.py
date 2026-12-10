@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -33,6 +34,47 @@ class TermuxSupportTests(unittest.TestCase):
         self.assertTrue((ROOT / "termux_healthcheck.py").is_file())
         source = (ROOT / "termux_healthcheck.py").read_text(encoding="utf-8")
         compile(source, "termux_healthcheck.py", "exec")
+
+
+    def test_termux_user_facing_cli_text_is_finglish(self):
+        ui_files = (
+            "run_termux.sh",
+            "install_termux.sh",
+            "termux_healthcheck.py",
+            "scrape_dezful.py",
+            "campaign_manager.py",
+            "campaign_engine.py",
+            "automation_manager.py",
+            "automation_engine.py",
+            "market_report.py",
+            "market_intelligence.py",
+            "campaign_reports.py",
+            "mobile_dashboard.py",
+        )
+        visible_line = re.compile(
+            r"(?<!window\.)print\(|input\(|say\(|read -r -p|echo |"
+            r"ArgumentParser\(|help=|raise (?:ValueError|RuntimeError)"
+        )
+        persian = re.compile(r"[\u0600-\u06FF]")
+        for filename in ui_files:
+            source = (ROOT / filename).read_text(encoding="utf-8")
+            for number, line in enumerate(source.splitlines(), start=1):
+                if visible_line.search(line):
+                    self.assertIsNone(
+                        persian.search(line),
+                        f"{filename}:{number} contains non-Finglish CLI text: {line}",
+                    )
+
+    def test_termux_menu_uses_finglish_labels(self):
+        menu = (ROOT / "run_termux.sh").read_text(encoding="utf-8")
+        for label in (
+            "entekhab:",
+            "estekhraj agahi haye Dezful",
+            "khorooj",
+        ):
+            self.assertIn(label, menu)
+        installer = (ROOT / "install_termux.sh").read_text(encoding="utf-8")
+        self.assertIn("beroozrasani makhazan Termux", installer)
 
 
 if __name__ == "__main__":

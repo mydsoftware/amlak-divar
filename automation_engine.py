@@ -59,11 +59,11 @@ def enqueue(task_type: str, payload: dict[str, Any] | None = None, *,
             max_attempts: int = 3, recurring_minutes: int | None = None,
             db_path: str | Path = DB) -> int:
     if task_type not in TASK_TYPES:
-        raise ValueError(f"نوع وظیفه نامعتبر است: {task_type}")
+        raise ValueError(f"noe vazife namotabar ast: {task_type}")
     if not 1 <= max_attempts <= 10:
-        raise ValueError("تعداد تلاش باید بین ۱ تا ۱۰ باشد.")
+        raise ValueError("tedade talash bayad beyn 1 ta 10 bashad.")
     if recurring_minutes is not None and recurring_minutes < 60:
-        raise ValueError("فاصله تکرار باید حداقل ۶۰ دقیقه باشد.")
+        raise ValueError("fasele tekrar bayad hadaghal 60 daghighe bashad.")
     due = due_at or now_iso()
     datetime.fromisoformat(due)
     con = connect(db_path)
@@ -250,13 +250,13 @@ def schedule_daily_jobs(db_path: str | Path = DB) -> list[int]:
 
 def main_worker_loop(poll_seconds: float = 5, db_path: str | Path = DB) -> None:
     recover_stale_tasks(db_path)
-    print("Worker فعال شد؛ برای توقف Ctrl+C را بزنید.")
+    print("Worker faal shod; baraye tavaqof Ctrl+C ra bezanid.")
     try:
         while True:
             if not is_paused(db_path) and not run_once(db_path):
                 time.sleep(max(1, poll_seconds))
     except KeyboardInterrupt:
-        print("Worker متوقف شد.")
+        print("Worker motavaqef shod.")
 
 
 def run_once(db_path: str | Path = DB) -> bool:
@@ -374,26 +374,26 @@ def build_daily_summary() -> dict[str, Any]:
 
 def assistant_answer(question: str) -> str:
     q = question.strip().casefold()
-    if any(x in q for x in ("اولویت", "پیگیری", "سرنخ")):
+    if any(x in q for x in ("اولویت", "پیگیری", "سرنخ", "olaviyat", "peygiri", "sarnakh")):
         leads = prioritize_leads(limit=5)
         if not leads:
-            return "هنوز سرنخی برای اولویت‌بندی ثبت نشده است."
-        lines = ["سرنخ‌های اولویت‌دار:"]
+            return "Hanooz sarnakhi baraye olaviyat bandi sabt nashode ast."
+        lines = ["Sarnakh haye olaviyat dar:"]
         for x in leads:
-            lines.append(f"#{x['id']} | امتیاز {x['priority_score']} | {x['title']} | {x['next_action']}")
+            lines.append(f"#{x['id']} | emtiyaz {x['priority_score']} | sarnakh dar CRM")
         return "\n".join(lines)
-    if any(x in q for x in ("صف", "وظیفه", "کارهای خودکار")):
+    if any(x in q for x in ("صف", "وظیفه", "کارهای خودکار", "safe", "vazife", "karhaye khodkar")):
         rows = list_tasks(limit=15)
-        return "\n".join([f"#{x['id']} {x['task_type']} | {x['status']} | تلاش {x['attempts']}" for x in rows]) or "صف وظایف خالی است."
-    if any(x in q for x in ("گزارش", "امروز", "خلاصه")):
+        return "\n".join([f"#{x['id']} {x['task_type']} | {x['status']} | talash {x['attempts']}" for x in rows]) or "Safe vazayef khali ast."
+    if any(x in q for x in ("گزارش", "امروز", "خلاصه", "gozaresh", "emrooz", "kholase")):
         r = build_daily_summary()
-        return (f"خلاصه امروز: آگهی {r['ads']}، سرنخ {r['leads']}، سرنخ معتبر {r['qualified_leads']}، "
-                f"مشتری {r['customers']}، وظایف معوق {r['pending_tasks']}، شکست‌خورده {r['failed_tasks']}.")
-    return "می‌توانم درباره «اولویت سرنخ‌ها»، «وضعیت صف وظایف» یا «گزارش امروز» راهنمایی کنم."
+        return (f"Kholase emrooz: agahi {r['ads']}, sarnakh {r['leads']}, sarnakh motabar {r['qualified_leads']}, "
+                f"moshtari {r['customers']}, vazayefe moavagh {r['pending_tasks']}, failed {r['failed_tasks']}.")
+    return "Mitavanam darbare olaviyat sarnakh ha, vaziyate safe vazayef ya gozareshe emrooz komak konam."
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="اتوماسیون و دستیار فارسی املاک")
+    parser = argparse.ArgumentParser(description="Automation va dastyar amlak")
     sub = parser.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser("enqueue")
     add.add_argument("task", choices=sorted(TASK_TYPES))
@@ -412,13 +412,13 @@ def main() -> None:
     sub.add_parser("schedule-daily")
     args = parser.parse_args()
     if args.cmd == "enqueue":
-        print(f"وظیفه #{enqueue(args.task, json.loads(args.payload), due_at=args.at, recurring_minutes=args.every, priority=args.priority)} ثبت شد.")
+        print(f"vazife #{enqueue(args.task, json.loads(args.payload), due_at=args.at, recurring_minutes=args.every, priority=args.priority)} sabt shod.")
     elif args.cmd == "run-once":
-        print("یک وظیفه اجرا شد." if run_once() else "وظیفه آماده‌ای وجود ندارد یا صف متوقف است.")
+        print("Yek vazife ejra shod." if run_once() else "Vazife amade vojood nadarad ya safe motavaqef ast.")
     elif args.cmd == "pause":
-        set_paused(True); print("صف متوقف شد.")
+        set_paused(True); print("safe motavaqef shod.")
     elif args.cmd == "resume":
-        set_paused(False); print("صف از سر گرفته شد.")
+        set_paused(False); print("safe az sar gerefte shod.")
     elif args.cmd == "list":
         for x in list_tasks(): print(f"#{x['id']} {x['task_type']} | {x['status']} | {x['due_at']} | {x['last_error']}")
     elif args.cmd == "prioritize":
@@ -426,7 +426,7 @@ def main() -> None:
     elif args.cmd == "ask":
         print(assistant_answer(args.question))
     elif args.cmd == "schedule-daily":
-        print("وظایف روزانه:", schedule_daily_jobs())
+        print("vazayefe roozane:", schedule_daily_jobs())
     elif args.cmd == "worker":
         main_worker_loop(args.poll_seconds)
     elif args.cmd == "daily-report":

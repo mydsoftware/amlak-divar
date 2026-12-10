@@ -32,7 +32,7 @@ def _validate_date(value: str | None, field: str) -> str | None:
     try:
         return date.fromisoformat(value).isoformat()
     except ValueError as exc:
-        raise ValueError(f"{field} باید به شکل YYYY-MM-DD باشد.") from exc
+        raise ValueError(f"{field} bayad be shekle YYYY-MM-DD bashad.") from exc
 
 
 def connect(db_path: str | Path = DEFAULT_DB) -> sqlite3.Connection:
@@ -142,18 +142,18 @@ def create_campaign(
 ) -> int:
     name = name.strip()
     if not name:
-        raise ValueError("نام کمپین الزامی است.")
+        raise ValueError("name campaign elzami ast.")
     if budget < 0:
-        raise ValueError("بودجه نمی‌تواند منفی باشد.")
-    start = _validate_date(starts_at, "تاریخ شروع")
-    end = _validate_date(ends_at, "تاریخ پایان")
+        raise ValueError("budget nemitavanad manfi bashad.")
+    start = _validate_date(starts_at, "tarikhe shoroo")
+    end = _validate_date(ends_at, "tarikhe payan")
     if start and end and end < start:
-        raise ValueError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.")
+        raise ValueError("tarikhe payan nemitavanad ghabl az tarikhe shoroo bashad.")
     variants = [str(x).strip() for x in (message_variants or []) if str(x).strip()]
     if len(variants) > 5:
-        raise ValueError("حداکثر ۵ نسخه پیام مجاز است.")
+        raise ValueError("hadaksar 5 noskhe payam mojaz ast.")
     if any(len(x) > 1000 for x in variants):
-        raise ValueError("طول هر نسخه پیام نباید بیشتر از ۱۰۰۰ نویسه باشد.")
+        raise ValueError("toole har noskhe payam nabayad bishtar az 1000 character bashad.")
     today = date.today()
     status = "scheduled" if start and today < date.fromisoformat(start) else "active"
     if end and today > date.fromisoformat(end):
@@ -177,14 +177,14 @@ def set_campaign_status(
     campaign_id: int, status: str, db_path: str | Path = DEFAULT_DB
 ) -> None:
     if status not in STATUSES:
-        raise ValueError(f"وضعیت نامعتبر است: {status}")
+        raise ValueError(f"vaziyat namotabar ast: {status}")
     with connect(db_path) as con:
         cur = con.execute(
             "UPDATE campaigns SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
             (status, campaign_id),
         )
         if cur.rowcount == 0:
-            raise ValueError("کمپین پیدا نشد.")
+            raise ValueError("campaign peyda nashod.")
 
 
 def update_actual_cost(
@@ -195,10 +195,10 @@ def update_actual_cost(
     db_path: str | Path = DEFAULT_DB,
 ) -> None:
     if amount < 0:
-        raise ValueError("هزینه نمی‌تواند منفی باشد.")
+        raise ValueError("hazine nemitavanad manfi bashad.")
     with connect(db_path) as con:
         if not con.execute("SELECT 1 FROM campaigns WHERE id=?", (campaign_id,)).fetchone():
-            raise ValueError("کمپین پیدا نشد.")
+            raise ValueError("campaign peyda nashod.")
         if add:
             con.execute(
                 "UPDATE campaigns SET actual_cost=actual_cost + ?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -220,16 +220,16 @@ def record_event(
     db_path: str | Path = DEFAULT_DB,
 ) -> int:
     if event_type not in EVENT_TYPES:
-        raise ValueError("نوع رویداد معتبر نیست.")
+        raise ValueError("noe rooydad motabar nist.")
     with connect(db_path) as con:
         if not con.execute("SELECT 1 FROM campaigns WHERE id=?", (campaign_id,)).fetchone():
-            raise ValueError("کمپین پیدا نشد.")
+            raise ValueError("campaign peyda nashod.")
         if lead_id is not None:
             lead = con.execute(
                 "SELECT campaign_id FROM leads WHERE id=?", (lead_id,)
             ).fetchone()
             if not lead or lead["campaign_id"] != campaign_id:
-                raise ValueError("سرنخ به این کمپین تعلق ندارد.")
+                raise ValueError("sarnakh be in campaign taallogh nadarad.")
         cur = con.execute(
             "INSERT INTO campaign_events(campaign_id,lead_id,event_type,details) VALUES(?,?,?,?)",
             (campaign_id, lead_id, event_type, details.strip()),
@@ -241,7 +241,7 @@ def campaign_metrics(campaign_id: int, db_path: str | Path = DEFAULT_DB) -> dict
     with connect(db_path) as con:
         campaign = con.execute("SELECT * FROM campaigns WHERE id=?", (campaign_id,)).fetchone()
         if not campaign:
-            raise ValueError("کمپین پیدا نشد.")
+            raise ValueError("campaign peyda nashod.")
         leads = con.execute(
             "SELECT consent_status,stage FROM leads WHERE campaign_id=?", (campaign_id,)
         ).fetchall()
@@ -285,14 +285,14 @@ def _json(value: Any) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="موتور مدیریت کمپین‌های املاک")
-    parser.add_argument("--db", default=str(DEFAULT_DB), help="مسیر بانک اطلاعاتی CRM")
+    parser = argparse.ArgumentParser(description="Campaign management engine")
+    parser.add_argument("--db", default=str(DEFAULT_DB), help="masire database CRM")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    create = sub.add_parser("create", help="ساخت کمپین")
+    create = sub.add_parser("create", help="sakht campaign")
     create.add_argument("--name", required=True)
     create.add_argument("--category", default="")
-    create.add_argument("--city", default="دزفول")
+    create.add_argument("--city", default="Dezful")
     create.add_argument("--keywords", default="")
     create.add_argument("--audience", default="")
     create.add_argument("--budget", type=float, default=0)
@@ -301,25 +301,25 @@ def main() -> None:
     create.add_argument("--end")
     create.add_argument("--variant", action="append", default=[])
 
-    status = sub.add_parser("status", help="تغییر وضعیت کمپین")
+    status = sub.add_parser("status", help="taghire vaziyate campaign")
     status.add_argument("campaign_id", type=int)
     status.add_argument("value", choices=sorted(STATUSES))
 
-    event = sub.add_parser("event", help="ثبت تعامل/پیگیری")
+    event = sub.add_parser("event", help="sabte taamol/peygiri")
     event.add_argument("campaign_id", type=int)
     event.add_argument("type", choices=sorted(EVENT_TYPES))
     event.add_argument("--lead-id", type=int)
     event.add_argument("--details", default="")
 
-    cost = sub.add_parser("cost", help="ثبت هزینه واقعی کمپین")
+    cost = sub.add_parser("cost", help="sabte hazine vagheie campaign")
     cost.add_argument("campaign_id", type=int)
     cost.add_argument("amount", type=float)
-    cost.add_argument("--add", action="store_true", help="افزودن به هزینه قبلی؛ در غیر این صورت مقدار جایگزین می‌شود")
+    cost.add_argument("--add", action="store_true", help="ezafe kardan be hazine ghabli; dar gheire in soorat meghdar jaygozin mishavad")
 
-    metrics = sub.add_parser("metrics", help="شاخص‌های یک کمپین")
+    metrics = sub.add_parser("metrics", help="shakhes haye yek campaign")
     metrics.add_argument("campaign_id", type=int)
 
-    sub.add_parser("list", help="فهرست کمپین‌ها")
+    sub.add_parser("list", help="fehreste campaign ha")
 
     args = parser.parse_args()
     try:

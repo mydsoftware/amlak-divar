@@ -5,38 +5,38 @@ from automation_engine import (TASK_TYPES, assistant_answer, enqueue, list_tasks
 
 def main():
     while True:
-        print("\n=== اتوماسیون هوشمند املاک ===")
-        print("1) نمایش صف وظایف")
-        print("2) زمان‌بندی استخراج دوره‌ای")
-        print("3) زمان‌بندی گزارش‌ها، هوشمندی بازار و پشتیبان روزانه")
-        print("4) توقف صف")
-        print("5) ادامه صف")
-        print("6) اولویت‌بندی سرنخ‌ها")
-        print("7) دستیار فارسی")
-        print("8) خلاصه روز")
-        print("9) اجرای Worker (برای خروج Ctrl+C)")
-        print("0) خروج")
-        choice=input("انتخاب: ").strip()
+        print("\n=== Automation hooshmande amlak ===")
+        print("1) namayeshe safe vazayef")
+        print("2) zamanbandi estekhraj doreyi")
+        print("3) zamanbandi gozaresh ha, hooshmandi bazar va backup roozane")
+        print("4) tavaqof safe")
+        print("5) edame safe")
+        print("6) olaviyat bandi sarnakh ha")
+        print("7) dastyar")
+        print("8) kholase rooz")
+        print("9) ejraye Worker (baraye khorooj Ctrl+C)")
+        print("0) khorooj")
+        choice=input("entekhab: ").strip()
         try:
             if choice=="0": return
             elif choice=="1":
                 for x in list_tasks(): print(f"#{x['id']} | {x['task_type']} | {x['status']} | {x['due_at']} | {x['last_error']}")
             elif choice=="2":
-                a=int(input("سهمیه آپارتمان: ") or "100"); v=int(input("سهمیه ویلایی: ") or "100"); l=int(input("سهمیه زمین: ") or "100")
-                interval=int(input("فاصله تکرار به دقیقه (حداقل ۶۰): ") or "1440")
+                a=int(input("sahmiye apartment: ") or "100"); v=int(input("sahmiye villa: ") or "100"); l=int(input("sahmiye zamin: ") or "100")
+                interval=int(input("fasele tekrar be daghighe (hadaghal 60): ") or "1440")
                 payload={"targets":{"apartment-sell":a,"house-villa-sell":v,"plot-old":l},"districts":[]}
-                print("وظیفه:",enqueue("scrape",payload,recurring_minutes=interval))
-            elif choice=="3": print("وظایف روزانه:",schedule_daily_jobs())
-            elif choice=="4": set_paused(True); print("صف متوقف شد.")
-            elif choice=="5": set_paused(False); print("صف ادامه یافت.")
+                print("vazife:",enqueue("scrape",payload,recurring_minutes=interval))
+            elif choice=="3": print("vazayefe roozane:",schedule_daily_jobs())
+            elif choice=="4": set_paused(True); print("safe motavaqef shod.")
+            elif choice=="5": set_paused(False); print("safe edame yaft.")
             elif choice=="6":
-                for x in prioritize_leads(): print(f"#{x['id']} | امتیاز {x['priority_score']} | {x['title']} | {x['next_action']}")
-            elif choice=="7": print(assistant_answer(input("سوال: ")))
+                for x in prioritize_leads(): print(f"#{x['id']} | emtiyaz {x['priority_score']} | sarnakh dar CRM")
+            elif choice=="7": print(assistant_answer(input("soal: ")))
             elif choice=="8": print(build_daily_summary())
             elif choice=="9":
                 import automation_engine
                 automation_engine.main_worker_loop()
-        except KeyboardInterrupt: print("\nبه منوی اصلی بازگشتید.")
-        except Exception as exc: print("خطا:",exc)
+        except KeyboardInterrupt: print("\nBe menoye asli bargashtid.")
+        except Exception as exc: print("khata:",exc)
 
 if __name__=="__main__": main()

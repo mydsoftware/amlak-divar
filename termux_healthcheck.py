@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 def main() -> int:
-    print("بررسی سلامت نسخه Termux")
+    print("Barresi salamate nasKhe Termux")
     print(f"Python: {sys.version.split()[0]} | Platform: {platform.platform()}")
     failures = []
     for module in ("requests", "jdatetime", "openpyxl", "numpy", "pandas"):
@@ -29,10 +29,10 @@ def main() -> int:
             path.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(dir=path, prefix=".write-test-", delete=True):
                 pass
-            print(f"[OK] نوشتن در {path.relative_to(ROOT)}")
+            print(f"[OK] neveshtan dar {path.relative_to(ROOT)}")
         except OSError as exc:
             failures.append(f"{path}: {exc}")
-            print(f"[FAIL] دسترسی نوشتن در {path}: {exc}")
+            print(f"[FAIL] dastresi neveshtan dar {path}: {exc}")
     try:
         db = ROOT / "data" / ".termux-healthcheck.sqlite3"
         with sqlite3.connect(db) as con:
@@ -45,9 +45,9 @@ def main() -> int:
         failures.append(f"SQLite: {exc}")
         print(f"[FAIL] SQLite: {exc}")
     if failures:
-        print(f"\nنتیجه: {len(failures)} مورد نیازمند اصلاح است.")
+        print(f"\nNatije: {len(failures)} mored niazmand be eslah ast.")
         return 1
-    print("\nنتیجه: پیش‌نیازهای پایه Termux آماده‌اند.")
+    print("\nNatije: pishniaz haye paye Termux amade hastand.")
     return 0
 
 if __name__ == "__main__":

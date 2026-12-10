@@ -104,12 +104,12 @@ def main():
     if args.host not in {"127.0.0.1", "localhost"}:
         parser.error("برای امنیت، داشبورد فقط روی localhost قابل اجراست.")
     server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db))
-    print(f"داشبورد فعال است: http://{args.host}:{args.port}")
-    print("برای توقف Ctrl+C را بزنید.")
+    print(f"Dashboard faal ast: http://{args.host}:{args.port}")
+    print("Baraye tavaqof Ctrl+C ra bezanid.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nداشبورد متوقف شد.")
+        print("\nDashboard motavaqef shod.")
     finally:
         server.server_close()
 

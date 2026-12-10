@@ -18,7 +18,7 @@
 - ثبت خیابان‌های نزدیک، فاصله تا معبر و امتیاز اطمینان تشخیص؛ مختصات تقریبی امتیاز پایین‌تری می‌گیرند
 - امکان اصلاح دقیق‌تر نتیجه با پلیگون‌های اختصاصی GeoJSON؛ مرزهای ترسیم‌شده بر نتیجه خودکار اولویت دارند
 - لینک قابل کلیک «مشاهده آگهی» در فایل اکسل
-- منوی فینگلیش و داده‌های خروجی فارسی
+- Tamame menu ha va payam haye terminal dar Termux be Finglish namayesh dade mishavand; file ha va report haye khoroji be Farsi mimanand.
 - صفحه‌بندی مبتنی بر cursor پاسخ دیوار
 - جلوگیری از تکرار با شناسه یکتای آگهی
 - پایگاه داده SQLite برای نگهداری مطمئن اطلاعات و ادامه پس از قطع برنامه
@@ -155,6 +155,8 @@ python -m unittest discover -s tests -v
 
 
 ## بسته اندروید (Termux)
+
+**Zaban-e Termux:** Tamame menu ha, prompt ha, payam haye nasb, khata va natije haye terminal be Finglish hastand. Data va report haye khoroji baraye estefade amlak be Farsi hefz mishavand.
 
 نسخه Termux بدون نیاز به Streamlit اجرا می‌شود و داشبورد سبک آن فقط روی گوشی و نشانی localhost در دسترس است.
 

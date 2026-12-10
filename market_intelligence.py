@@ -46,8 +46,8 @@ def load_listings(db_path=DEFAULT_DB):
 def _median(values): return float(statistics.median(values)) if values else None
 
 def analyze_opportunities(rows, min_samples=5, discount_threshold=10.0):
-    if min_samples < 2: raise ValueError("حداقل نمونه باید ۲ باشد.")
-    if not 0 <= discount_threshold <= 80: raise ValueError("آستانه تخفیف باید بین صفر تا ۸۰ باشد.")
+    if min_samples < 2: raise ValueError("hadaghal nemone bayad 2 bashad.")
+    if not 0 <= discount_threshold <= 80: raise ValueError("astane takhfif bayad beyn 0 ta 80 bashad.")
     local, category = {}, {}
     for r in rows:
         p = r["price_per_meter"]
@@ -107,8 +107,8 @@ def _matches(r, need):
     return True,reasons,min(score,100)
 
 def match_buyer_needs(rows, need, limit=50):
-    if not isinstance(need,dict): raise ValueError("نیاز خریدار باید JSON object باشد.")
-    if not 1<=limit<=500: raise ValueError("تعداد نتایج باید بین ۱ تا ۵۰۰ باشد.")
+    if not isinstance(need,dict): raise ValueError("niaze kharidar bayad JSON object bashad.")
+    if not 1<=limit<=500: raise ValueError("tedade natayej bayad beyn 1 ta 500 bashad.")
     result=[]
     for r in rows:
         ok,reasons,score=_matches(r,need)
@@ -141,7 +141,7 @@ def export_report(report,output_dir=OUT):
     return jp,cp
 
 def main():
-    p=argparse.ArgumentParser(description="تحلیل فرصت‌های ملکی و تطبیق نیاز خریدار")
+    p=argparse.ArgumentParser(description="tahlile forsat haye melki va tatbighe niaze kharidar")
     p.add_argument("--db",type=Path,default=DEFAULT_DB); p.add_argument("--min-samples",type=int,default=5)
     p.add_argument("--discount",type=float,default=10.0); p.add_argument("--need",type=Path)
     p.add_argument("--limit",type=int,default=50); a=p.parse_args()
@@ -150,11 +150,11 @@ def main():
         need=json.loads(a.need.read_text(encoding="utf-8")); matches=match_buyer_needs(rows,need,a.limit)
         OUT.mkdir(parents=True,exist_ok=True); path=OUT/"buyer_matches.json"
         path.write_text(json.dumps({"need":need,"match_count":len(matches),"matches":matches},ensure_ascii=False,indent=2),encoding="utf-8")
-        print(f"فایل‌های منطبق: {len(matches)} | خروجی: {path}")
-        for x in matches[:10]: print(f"{x['match_score']}٪ | {x['title']} | {x['neighborhood']} | {x['total_price'] or 'قیمت نامشخص'}")
+        print(f"file haye motabegh: {len(matches)} | khoroji: {path}")
+        for x in matches[:10]: print(f"{x['match_score']}% | Agahi ID: {x['token']} | URL: {x['url']}")
         return
     report=build_intelligence_report(a.db,a.min_samples,a.discount); jp,cp=export_report(report)
-    print(f"آگهی‌های بانک: {report['listing_count']} | فرصت‌ها: {report['opportunity_count']} | مرجع ناکافی: {report['insufficient_reference_count']}")
-    print(f"گزارش: {jp} | فهرست فرصت‌ها: {cp}")
+    print(f"agahi haye database: {report['listing_count']} | forsat ha: {report['opportunity_count']} | marjae nakafi: {report['insufficient_reference_count']}")
+    print(f"gozaresh: {jp} | fehreste forsat ha: {cp}")
 
 if __name__=="__main__": main()

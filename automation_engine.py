@@ -208,7 +208,9 @@ def execute_task(task: dict[str, Any]) -> None:
     if kind == "market_report":
         subprocess.run([sys.executable, str(ROOT / "market_report.py")], cwd=ROOT, check=True, timeout=3600)
     elif kind == "market_intelligence":
-        subprocess.run([sys.executable, str(ROOT / "market_intelligence.py")], cwd=ROOT, check=True, timeout=3600)
+        from market_intelligence import build_intelligence_report, export_report
+        report = build_intelligence_report(ROOT / "data" / "amlak.sqlite3")
+        export_report(report, ROOT / "output")
     elif kind == "campaign_report":
         subprocess.run([sys.executable, str(ROOT / "campaign_reports.py")], cwd=ROOT, check=True, timeout=3600)
     elif kind == "backup":

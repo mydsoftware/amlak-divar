@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 from automation_engine import (AutomationWorker, assistant_answer, build_daily_summary,
-    enqueue, list_tasks, prioritize_leads, set_paused, is_paused)
+    enqueue, list_tasks, prioritize_leads, set_paused, is_paused, schedule_daily_jobs)
 from product_tools import create_backup, restore_backup
 from update_manager import check_latest_release
 from version import APP_NAME, APP_VERSION
@@ -51,7 +51,7 @@ class DesktopApp(tk.Tk):
         row=ttk.Frame(self.home); row.pack(anchor="e",fill="x")
         for label,cmd in [("استخراج خودکار یک‌باره",self.quick_scrape),("گزارش بازار",lambda:self.add_task("market_report")),
                           ("گزارش کمپین",lambda:self.add_task("campaign_report")),("گزارش روزانه",lambda:self.add_task("daily_report")),
-                          ("پشتیبان‌گیری",self.backup)]:
+                          ("پشتیبان‌گیری",self.backup),("فعال‌سازی گزارش‌های روزانه",self.schedule_daily)]:
             ttk.Button(row,text=label,command=cmd).pack(side="right",padx=4)
         ttk.Separator(self.home).pack(fill="x",pady=14)
         ttk.Label(self.home,text="دستیار فارسی",font=("Tahoma",11,"bold")).pack(anchor="e")
@@ -98,14 +98,14 @@ class DesktopApp(tk.Tk):
 
     def quick_scrape(self):
         dialog=tk.Toplevel(self); dialog.title("تنظیم استخراج زمان‌بندی‌شده"); dialog.geometry("440x350"); dialog.transient(self); dialog.grab_set()
-        vars={key:tk.StringVar(value=value) for key,value in {"apartment":"100","villa":"100","land":"100","every":"1440","districts":""}.items()}
+        vars={key:tk.StringVar(value=value) for key,value in {"apartment-sell":"100","house-villa-sell":"100","plot-old":"100","every":"1440","districts":""}.items()}
         form=ttk.Frame(dialog,padding=14); form.pack(fill="both",expand=True)
-        for label,key in [("تعداد آپارتمان","apartment"),("تعداد ویلایی","villa"),("تعداد زمین","land"),("تکرار (دقیقه؛ ۱۴۴۰=روزانه)","every"),("محله‌ها (اختیاری، با ویرگول)","districts")]:
+        for label,key in [("تعداد آپارتمان","apartment-sell"),("تعداد ویلایی","house-villa-sell"),("تعداد زمین","plot-old"),("تکرار (دقیقه؛ ۱۴۴۰=روزانه)","every"),("محله‌ها (اختیاری، با ویرگول)","districts")]:
             ttk.Label(form,text=label).pack(anchor="e")
             ttk.Entry(form,textvariable=vars[key],justify="right").pack(fill="x",pady=(0,8))
         def submit():
             try:
-                payload={"targets":{"apartment":int(vars["apartment"].get()),"villa":int(vars["villa"].get()),"land":int(vars["land"].get())},
+                payload={"targets":{"apartment-sell":int(vars["apartment-sell"].get()),"house-villa-sell":int(vars["house-villa-sell"].get()),"plot-old":int(vars["plot-old"].get())},
                          "districts":[x.strip() for x in vars["districts"].get().split(",") if x.strip()]}
                 every=int(vars["every"].get())
                 if any(v<0 for v in payload["targets"].values()) or every<60: raise ValueError("تعدادها منفی نباشند و فاصله تکرار حداقل ۶۰ دقیقه باشد.")
@@ -113,6 +113,13 @@ class DesktopApp(tk.Tk):
                 dialog.destroy()
             except Exception as exc: messagebox.showerror("ورودی نامعتبر",str(exc))
         ttk.Button(form,text="ثبت در صف",command=submit).pack(anchor="e")
+
+    def schedule_daily(self):
+        try:
+            ids=schedule_daily_jobs()
+            messagebox.showinfo("زمان‌بندی روزانه",f"{len(ids)} وظیفه روزانه ثبت شد. گزارش بازار، کمپین، خلاصه روز و پشتیبان هر ۲۴ ساعت اجرا می‌شوند.")
+            self.refresh_tasks()
+        except Exception as exc: messagebox.showerror("خطا",str(exc))
 
     def pause(self,value):
         set_paused(value); messagebox.showinfo("اتوماسیون","صف متوقف شد." if value else "صف از سر گرفته شد.")

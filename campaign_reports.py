@@ -109,7 +109,7 @@ def build_report(
         qualified = sum(x["consent_status"] in VALID_CONSENT for x in c_leads)
         customers = sum(x["stage"] == "مشتری" for x in c_leads)
         followups = sum(x["event_type"] == "follow_up" for x in c_events)
-        conversions = sum(x["event_type"] == "conversion" for x in c_events) or customers
+        conversions = max(sum(x["event_type"] == "conversion" for x in c_events), customers)
         campaign_rows.append({
             "id": cid, "name": campaign["name"], "city": campaign["city"],
             "category": campaign["category"], "status": campaign["status"],
@@ -127,7 +127,7 @@ def build_report(
     qualified_total = sum(x["consent_status"] in VALID_CONSENT for x in leads)
     customers_total = sum(x["stage"] == "مشتری" for x in leads)
     followups_total = sum(x["event_type"] == "follow_up" for x in events)
-    conversions_total = sum(x["event_type"] == "conversion" for x in events) or customers_total
+    conversions_total = sum(x["conversions"] for x in campaign_rows)
 
     timeline: dict[str, dict[str, int]] = defaultdict(
         lambda: {"leads": 0, "qualified": 0, "customers": 0, "followups": 0, "conversions": 0}

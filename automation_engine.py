@@ -377,19 +377,19 @@ def assistant_answer(question: str) -> str:
     if any(x in q for x in ("اولویت", "پیگیری", "سرنخ")):
         leads = prioritize_leads(limit=5)
         if not leads:
-            return "هنوز سرنخی برای اولویت‌بندی ثبت نشده است."
-        lines = ["سرنخ‌های اولویت‌دار:"]
+            return "Hanooz sarnakhi baraye olaviyat bandi sabt nashode ast."
+        lines = ["Sarnakh haye olaviyat dar:"]
         for x in leads:
-            lines.append(f"#{x['id']} | امتیاز {x['priority_score']} | {x['title']} | {x['next_action']}")
+            lines.append(f"#{x['id']} | emtiyaz {x['priority_score']} | sarnakh dar CRM")
         return "\n".join(lines)
     if any(x in q for x in ("صف", "وظیفه", "کارهای خودکار")):
         rows = list_tasks(limit=15)
-        return "\n".join([f"#{x['id']} {x['task_type']} | {x['status']} | تلاش {x['attempts']}" for x in rows]) or "صف وظایف خالی است."
+        return "\n".join([f"#{x['id']} {x['task_type']} | {x['status']} | talash {x['attempts']}" for x in rows]) or "Safe vazayef khali ast."
     if any(x in q for x in ("گزارش", "امروز", "خلاصه")):
         r = build_daily_summary()
-        return (f"خلاصه امروز: آگهی {r['ads']}، سرنخ {r['leads']}، سرنخ معتبر {r['qualified_leads']}، "
-                f"مشتری {r['customers']}، وظایف معوق {r['pending_tasks']}، شکست‌خورده {r['failed_tasks']}.")
-    return "می‌توانم درباره «اولویت سرنخ‌ها»، «وضعیت صف وظایف» یا «گزارش امروز» راهنمایی کنم."
+        return (f"Kholase emrooz: agahi {r['ads']}, sarnakh {r['leads']}, sarnakh motabar {r['qualified_leads']}, "
+                f"moshtari {r['customers']}, vazayefe moavagh {r['pending_tasks']}, failed {r['failed_tasks']}.")
+    return "Mitavanam darbare olaviyat sarnakh ha, vaziyate safe vazayef ya gozareshe emrooz komak konam."
 
 
 def main() -> None:

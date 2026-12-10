@@ -15,7 +15,7 @@ pkg install -y tur-repo
 pkg update -y
 
 echo "[2/5] نصب وابستگی‌های بومی اندروید"
-pkg install -y python git python-numpy python-pandas python-openpyxl python-requests
+pkg install -y python git python-numpy python-pandas python-requests
 
 echo "[3/5] نصب وابستگی‌های Python"
 python -m pip install -r requirements-termux.txt -i https://mirror-pypi.runflare.com/simple

@@ -145,8 +145,8 @@ def create_campaign(
         raise ValueError("name campaign elzami ast.")
     if budget < 0:
         raise ValueError("budget nemitavanad manfi bashad.")
-    start = _validate_date(starts_at, "تاریخ شروع")
-    end = _validate_date(ends_at, "تاریخ پایان")
+    start = _validate_date(starts_at, "tarikhe shoroo")
+    end = _validate_date(ends_at, "tarikhe payan")
     if start and end and end < start:
         raise ValueError("tarikhe payan nemitavanad ghabl az tarikhe shoroo bashad.")
     variants = [str(x).strip() for x in (message_variants or []) if str(x).strip()]
@@ -292,7 +292,7 @@ def main() -> None:
     create = sub.add_parser("create", help="sakht campaign")
     create.add_argument("--name", required=True)
     create.add_argument("--category", default="")
-    create.add_argument("--city", default="دزفول")
+    create.add_argument("--city", default="Dezful")
     create.add_argument("--keywords", default="")
     create.add_argument("--audience", default="")
     create.add_argument("--budget", type=float, default=0)

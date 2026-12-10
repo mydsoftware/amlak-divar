@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 BACKUP_DIR = ROOT / "data" / "backup"
-ALLOWED = {"data/amlak.sqlite3","agent divar/data/leads.sqlite3","data/progress.json","data/dezful_osm_index.json","data/neighborhoods_dezful.geojson"}
+ALLOWED = {"data/amlak.sqlite3","data/automation.sqlite3","agent divar/data/leads.sqlite3","config.json","data/progress.json","data/dezful_osm_index.json","data/neighborhoods_dezful.geojson"}
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 
 def _hash(path: Path) -> str:

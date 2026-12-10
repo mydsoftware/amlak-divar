@@ -46,12 +46,24 @@ jobs:
           --hidden-import openpyxl --hidden-import jdatetime
           --hidden-import pandas --hidden-import requests
           desktop_app.py
-      - name: Verify executable
-        run: if (!(Test-Path "dist/AmlakDivar/AmlakDivar.exe")) { throw "Desktop executable missing" }
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build Windows installer
         shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "installer/AmlakDivarSetup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+      - name: Verify executable and installer
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/AmlakDivar/AmlakDivar.exe")) { throw "Desktop executable missing" }
+          if (!(Test-Path "installer/AmlakDivarSetup.exe")) { throw "Windows installer missing" }
       - uses: actions/upload-artifact@v4
         with:
           name: AmlakDivar-Windows-x64
-          path: dist/AmlakDivar/
+          path: |
+            dist/AmlakDivar/
+            installer/AmlakDivarSetup.exe
           if-no-files-found: error
           retention-days: 14

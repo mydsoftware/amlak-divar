@@ -251,7 +251,7 @@ def campaign_metrics(campaign_id: int, db_path: str | Path = DEFAULT_DB) -> dict
             (campaign_id,),
         )}
         followups = event_counts.get("follow_up", 0)
-        conversions = event_counts.get("conversion", customers)
+        conversions = max(event_counts.get("conversion", 0), customers)
         cost = float(campaign["actual_cost"] or 0)
         return {
             "campaign_id": campaign_id,

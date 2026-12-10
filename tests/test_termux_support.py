@@ -74,7 +74,7 @@ class TermuxSupportTests(unittest.TestCase):
         ):
             self.assertIn(label, menu)
         installer = (ROOT / "install_termux.sh").read_text(encoding="utf-8")
-        self.assertIn("beroozresani makhazan Termux", installer)
+        self.assertIn("beroozrasani makhazan Termux", installer)
 
 
 if __name__ == "__main__":

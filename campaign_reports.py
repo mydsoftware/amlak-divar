@@ -56,7 +56,7 @@ def build_report(
 ) -> dict[str, Any]:
     if period not in {"daily", "monthly"}:
         raise ValueError("period bayad daily ya monthly bashad.")
-    start, end = _date_bound(start, "تاریخ شروع"), _date_bound(end, "تاریخ پایان")
+    start, end = _date_bound(start, "tarikhe shoroo"), _date_bound(end, "tarikhe payan")
     if start and end and end < start:
         raise ValueError("tarikhe payan nemitavanad ghabl az tarikhe shoroo bashad.")
 

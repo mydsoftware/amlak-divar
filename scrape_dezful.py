@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Amlak Divar scraper for Dezful. Console: Finglish. Exported data: Persian."""
 
+import hashlib
 import json
 import os
 import re
@@ -269,20 +270,52 @@ def export_excel(conn: sqlite3.Connection) -> None:
 
 
 def insert_listing(conn: sqlite3.Connection, row: Dict[str, Any]) -> Tuple[bool, int]:
+    """Insert a listing or refresh its current payload while retaining changed snapshots."""
     token = clean_text(row.get("توکن"))
     if not token:
         return False, 0
+
     payload = json.dumps(row, ensure_ascii=False, default=str)
+    fingerprint = hashlib.sha256(
+        json.dumps(row, ensure_ascii=False, sort_keys=True, default=str,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    observed_at = datetime.now().isoformat()
+
+    # Additive migration: legacy listing rows remain intact.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS listing_observations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            token TEXT NOT NULL,
+            observed_at TEXT NOT NULL,
+            fingerprint TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            UNIQUE(token, fingerprint)
+        )
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_listing_observations_token_time "
+        "ON listing_observations(token, observed_at)"
+    )
+    conn.execute(
+        """INSERT OR IGNORE INTO listing_observations
+           (token, observed_at, fingerprint, payload) VALUES (?, ?, ?, ?)""",
+        (token, observed_at, fingerprint, payload),
+    )
+
     cursor = conn.execute(
         "INSERT OR IGNORE INTO listings(token,payload,saved_at) VALUES(?,?,?)",
-        (token, payload, datetime.now().isoformat()),
+        (token, payload, observed_at),
     )
+    inserted = cursor.rowcount > 0
+    if not inserted:
+        conn.execute(
+            "UPDATE listings SET payload=?, saved_at=? WHERE token=?",
+            (payload, observed_at, token),
+        )
     conn.commit()
-    if cursor.rowcount == 0:
-        found = conn.execute("SELECT id FROM listings WHERE token=?", (token,)).fetchone()
-        return False, int(found["id"]) if found else 0
     found = conn.execute("SELECT id FROM listings WHERE token=?", (token,)).fetchone()
-    return True, int(found["id"])
+    return inserted, int(found["id"]) if found else 0
 
 
 def search_body(category: str, city_id: str, districts: Optional[List[str]],
@@ -322,6 +355,7 @@ def search_body(category: str, city_id: str, districts: Optional[List[str]],
 
 
 def request_json(method: str, url: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Request a Divar JSON endpoint with throttling and bounded transient retries."""
     global LAST_REQUEST_AT
     last_error = None
     for attempt in range(4):
@@ -331,11 +365,15 @@ def request_json(method: str, url: str, body: Optional[Dict[str, Any]] = None) -
         LAST_REQUEST_AT = time.monotonic()
         try:
             response = SESSION.request(method, url, json=body, timeout=(10, 35))
-            if response.status_code == 404:
-                response.raise_for_status()
-            if response.status_code == 429 or response.status_code >= 500:
+            status = response.status_code
+            if status in {408, 425, 429} or status >= 500:
                 if attempt < 3:
-                    time.sleep(min(12, 1.5 * (2 ** attempt)))
+                    retry_after = response.headers.get("Retry-After", "")
+                    try:
+                        delay = float(retry_after)
+                    except (TypeError, ValueError):
+                        delay = min(12.0, 1.5 * (2 ** attempt))
+                    time.sleep(max(0.0, min(30.0, delay)))
                     continue
             response.raise_for_status()
             data = response.json()
@@ -345,14 +383,17 @@ def request_json(method: str, url: str, body: Optional[Dict[str, Any]] = None) -
         except requests.HTTPError as exc:
             last_error = exc
             status = exc.response.status_code if exc.response is not None else 0
-            if status and 400 <= status < 500 and status != 429:
+            if status and 400 <= status < 500 and status not in {408, 425, 429}:
                 raise
+            if attempt < 3:
+                time.sleep(min(12.0, 1.5 * (2 ** attempt)))
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
             if attempt < 3:
-                time.sleep(min(8, 1.2 * (2 ** attempt)))
-    raise RuntimeError(f"darkhast API pas az retry movafagh nashod: {type(last_error).__name__}")
-
+                time.sleep(min(8.0, 1.2 * (2 ** attempt)))
+    raise RuntimeError(
+        f"darkhast API pas az retry movafagh nashod: {type(last_error).__name__}"
+    )
 
 def extract_token(row: Dict[str, Any]) -> str:
     data = row.get("data") or {}

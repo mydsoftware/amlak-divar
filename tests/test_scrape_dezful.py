@@ -160,8 +160,39 @@ class ScraperTests(unittest.TestCase):
             return "/system/bin/am" if command == "am" else None
 
         with patch.object(scraper.sys, "platform", "linux"), patch.dict(scraper.os.environ, {"TERMUX_VERSION": "0.118", "PREFIX": "/data/data/com.termux/files/usr"}, clear=True), patch.object(scraper.shutil, "which", side_effect=which), patch.object(scraper.subprocess, "run") as run:
+            run.return_value.returncode = 0
             self.assertTrue(scraper.open_url_for_platform("https://example.com"))
         self.assertEqual(run.call_args.args[0], ["/system/bin/am", "start", "-a", "android.intent.action.VIEW", "-d", "https://example.com", "-p", "com.android.chrome"])
+
+    def test_duplicate_listing_refreshes_latest_payload_and_keeps_history(self):
+        conn = scraper.sqlite3.connect(":memory:")
+        conn.row_factory = scraper.sqlite3.Row
+        conn.execute("CREATE TABLE listings (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, saved_at TEXT NOT NULL)")
+        first = {"توکن": "history-token", "قیمت_کل": 100}
+        second = {"توکن": "history-token", "قیمت_کل": 200}
+
+        inserted, row_id = scraper.insert_listing(conn, first)
+        self.assertTrue(inserted)
+        self.assertEqual(row_id, 1)
+
+        inserted_again, same_id = scraper.insert_listing(conn, second)
+        self.assertFalse(inserted_again)
+        self.assertEqual(same_id, row_id)
+        latest = scraper.json.loads(conn.execute(
+            "SELECT payload FROM listings WHERE token=?", ("history-token",)
+        ).fetchone()["payload"])
+        self.assertEqual(latest["قیمت_کل"], 200)
+        self.assertEqual(conn.execute(
+            "SELECT COUNT(*) FROM listing_observations WHERE token=?",
+            ("history-token",),
+        ).fetchone()[0], 2)
+
+        scraper.insert_listing(conn, second)
+        self.assertEqual(conn.execute(
+            "SELECT COUNT(*) FROM listing_observations WHERE token=?",
+            ("history-token",),
+        ).fetchone()[0], 2)
+        conn.close()
     def test_map_picker_opens_divar_and_parses_pasted_link(self):
         url = "https://divar.ir/s/dezful/buy-apartment?map_bbox=51.30%2C32.35%2C51.45%2C32.55"
         with patch.object(scraper.webbrowser, "open_new_tab", return_value=True) as opener:

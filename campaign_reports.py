@@ -29,7 +29,7 @@ def _date_bound(value: str | None, label: str) -> str | None:
     try:
         return date.fromisoformat(value).isoformat()
     except ValueError as exc:
-        raise ValueError(f"{label} باید YYYY-MM-DD باشد.") from exc
+        raise ValueError(f"{label} bayad YYYY-MM-DD bashad.") from exc
 
 
 def _listing_count(path: str | Path) -> int:
@@ -55,10 +55,10 @@ def build_report(
     end: str | None = None,
 ) -> dict[str, Any]:
     if period not in {"daily", "monthly"}:
-        raise ValueError("period باید daily یا monthly باشد.")
+        raise ValueError("period bayad daily ya monthly bashad.")
     start, end = _date_bound(start, "تاریخ شروع"), _date_bound(end, "تاریخ پایان")
     if start and end and end < start:
-        raise ValueError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.")
+        raise ValueError("tarikhe payan nemitavanad ghabl az tarikhe shoroo bashad.")
 
     con = connect(db_path)
     try:
@@ -311,7 +311,7 @@ table{{width:100%;border-collapse:collapse;min-width:720px}}th,td{{padding:10px;
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="گزارش روزانه/ماهانه کمپین‌ها")
+    parser = argparse.ArgumentParser(description="gozareshe roozane/mahane campaign ha")
     parser.add_argument("--db", default=str(DEFAULT_DB))
     parser.add_argument("--listings-db", default=str(DEFAULT_LISTINGS_DB))
     parser.add_argument("--period", choices=["daily", "monthly"], default="daily")
@@ -328,7 +328,7 @@ def main() -> None:
     html_path = write_html(report, output / f"campaign-report-{stamp}.html")
     print(f"Excel: {excel_path}")
     print(f"HTML/PDF-ready: {html_path}")
-    print(f"سرنخ: {report['summary']['leads']} | معتبر: {report['summary']['qualified_leads']} | مشتری: {report['summary']['new_customers']} | نرخ تبدیل: {report['summary']['conversion_rate']}%")
+    print(f"sarnakh: {report['summary']['leads']} | motabar: {report['summary']['qualified_leads']} | moshtari: {report['summary']['new_customers']} | nerkhe tabdil: {report['summary']['conversion_rate']}%")
 
 
 if __name__ == "__main__":

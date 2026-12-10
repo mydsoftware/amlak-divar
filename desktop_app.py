@@ -58,7 +58,7 @@ class DesktopApp(tk.Tk):
         self.kpi.pack(anchor="e",pady=12)
         ttk.Label(self.home,text="عملیات سریع",font=("Tahoma",11,"bold")).pack(anchor="e",pady=8)
         row=ttk.Frame(self.home); row.pack(anchor="e",fill="x")
-        for label,cmd in [("استخراج خودکار یک‌باره",self.quick_scrape),("گزارش بازار",lambda:self.add_task("market_report")),
+        for label,cmd in [("استخراج خودکار یک‌باره",self.quick_scrape),("گزارش بازار",lambda:self.add_task("market_report")),("هوشمندی بازار",lambda:self.add_task("market_intelligence")),
                           ("گزارش کمپین",lambda:self.add_task("campaign_report")),("گزارش روزانه",lambda:self.add_task("daily_report")),
                           ("پشتیبان‌گیری",self.backup),("فعال‌سازی گزارش‌های روزانه",self.schedule_daily)]:
             ttk.Button(row,text=label,command=cmd).pack(side="right",padx=4)

@@ -21,7 +21,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - name: Compile application modules
-        run: python -m compileall -q scrape_dezful.py market_analytics.py market_report.py dashboard_data.py streamlit_app.py mobile_dashboard.py campaign_engine.py campaign_manager.py campaign_reports.py automation_engine.py automation_manager.py product_tools.py update_manager.py config_manager.py desktop_app.py
+        run: python -m compileall -q scrape_dezful.py market_analytics.py market_report.py market_intelligence.py dashboard_data.py streamlit_app.py mobile_dashboard.py campaign_engine.py campaign_manager.py campaign_reports.py automation_engine.py automation_manager.py product_tools.py update_manager.py config_manager.py desktop_app.py
       - name: Validate Termux shell scripts
         run: bash -n install_termux.sh run_termux.sh run_dashboard_termux.sh
       - run: python -m unittest discover -s tests -v
@@ -42,7 +42,7 @@ jobs:
           --add-data "data/neighborhoods_dezful.geojson;data"
           --hidden-import scrape_dezful --hidden-import divar_map
           --hidden-import neighborhoods --hidden-import osm_city_index
-          --hidden-import market_analytics --hidden-import campaign_reports
+          --hidden-import market_analytics --hidden-import market_intelligence --hidden-import campaign_reports
           --hidden-import openpyxl --hidden-import jdatetime
           --hidden-import pandas --hidden-import requests
           desktop_app.py

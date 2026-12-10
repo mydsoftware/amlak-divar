@@ -32,7 +32,7 @@ def main() -> int:
             print(f"[OK] neveshtan dar {path.relative_to(ROOT)}")
         except OSError as exc:
             failures.append(f"{path}: {exc}")
-            print(f"[FAIL] دسترسی neveshtan dar {path}: {exc}")
+            print(f"[FAIL] dastresi neveshtan dar {path}: {exc}")
     try:
         db = ROOT / "data" / ".termux-healthcheck.sqlite3"
         with sqlite3.connect(db) as con:

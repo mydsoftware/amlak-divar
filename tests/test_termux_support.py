@@ -49,6 +49,7 @@ class TermuxSupportTests(unittest.TestCase):
             "market_report.py",
             "market_intelligence.py",
             "campaign_reports.py",
+            "mobile_dashboard.py",
         )
         visible_line = re.compile(
             r"print\(|input\(|say\(|read -r -p|echo |"

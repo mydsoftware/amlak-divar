@@ -17,7 +17,7 @@ while true; do
   echo "9) tahlile hooshmandi bazar va forsat ha"
   echo "10) tatbigh file ha ba niaz kharidar"
   echo "11) barresi salamate nasbe Termux"
-  echo "0) خروج"
+  echo "0) khorooj"
   read -r -p "entekhab: " choice
   case "$choice" in
     1) python scrape_dezful.py ;;

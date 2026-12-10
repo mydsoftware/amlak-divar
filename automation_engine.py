@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+os.chdir(ROOT)
 DATA = ROOT / "data"
 DB = DATA / "automation.sqlite3"
 CRM_DB = ROOT / "agent divar" / "data" / "leads.sqlite3"
@@ -194,7 +196,7 @@ def execute_task(task: dict[str, Any]) -> None:
         conn = scraper.db_connect()
         try:
             scraper.process_extraction(
-                conn, state, payload.get("targets", {"apartment": 100, "villa": 100, "land": 100}),
+                conn, state, payload.get("targets", {"apartment-sell": 100, "house-villa-sell": 100, "plot-old": 100}),
                 date_type.fromisoformat(payload["start_date"]) if payload.get("start_date") else None,
                 date_type.fromisoformat(payload["end_date"]) if payload.get("end_date") else None,
                 settings["city_id"], settings["districts"], settings["map_bbox"],
@@ -215,6 +217,31 @@ def execute_task(task: dict[str, Any]) -> None:
         out = ROOT / "output" / f"daily-summary-{date.today().isoformat()}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def recover_stale_tasks(db_path: str | Path = DB, stale_minutes: int = 240) -> int:
+    cutoff = (datetime.now().astimezone() - timedelta(minutes=stale_minutes)).isoformat(timespec="seconds")
+    con = connect(db_path)
+    try:
+        changed = con.execute(
+            """UPDATE automation_tasks SET status='queued',worker_id='',due_at=?,last_error='بازیابی وظیفه پس از توقف غیرمنتظره worker',updated_at=?
+               WHERE status='running' AND COALESCE(started_at,'') < ?""",
+            (now_iso(), now_iso(), cutoff),
+        ).rowcount
+        con.commit()
+        return changed
+    finally:
+        con.close()
+
+
+def schedule_daily_jobs(db_path: str | Path = DB) -> list[int]:
+    existing = list_tasks(db_path, limit=500)
+    signatures = {(x["task_type"], x["recurring_minutes"]) for x in existing if x["status"] in {"queued", "running"}}
+    created = []
+    for kind in ("market_report", "campaign_report", "backup", "daily_report"):
+        if (kind, 1440) not in signatures:
+            created.append(enqueue(kind, recurring_minutes=1440, priority=30, db_path=db_path))
+    return created
 
 
 def run_once(db_path: str | Path = DB) -> bool:
@@ -366,6 +393,8 @@ def main() -> None:
     sub.add_parser("prioritize")
     ask = sub.add_parser("ask"); ask.add_argument("question")
     sub.add_parser("daily-report")
+    worker = sub.add_parser("worker"); worker.add_argument("--poll-seconds", type=float, default=5)
+    sub.add_parser("schedule-daily")
     args = parser.parse_args()
     if args.cmd == "enqueue":
         print(f"وظیفه #{enqueue(args.task, json.loads(args.payload), due_at=args.at, recurring_minutes=args.every, priority=args.priority)} ثبت شد.")
@@ -381,6 +410,17 @@ def main() -> None:
         for x in prioritize_leads(): print(f"#{x['id']} | {x['priority_score']} | {x['title']} | {x['next_action']}")
     elif args.cmd == "ask":
         print(assistant_answer(args.question))
+    elif args.cmd == "schedule-daily":
+        print("وظایف روزانه:", schedule_daily_jobs())
+    elif args.cmd == "worker":
+        recover_stale_tasks()
+        print("Worker فعال شد؛ برای توقف Ctrl+C را بزنید.")
+        try:
+            while True:
+                if not is_paused() and not run_once():
+                    time.sleep(max(1, args.poll_seconds))
+        except KeyboardInterrupt:
+            print("Worker متوقف شد.")
     elif args.cmd == "daily-report":
         out = ROOT / "output" / f"daily-summary-{date.today().isoformat()}.json"
         out.parent.mkdir(parents=True, exist_ok=True)

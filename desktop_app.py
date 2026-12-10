@@ -29,6 +29,7 @@ class DesktopApp(tk.Tk):
         self.worker=AutomationWorker(); self.worker.start()
         self.protocol("WM_DELETE_WINDOW",self.close)
         self._style(); self._build(); self.refresh_all()
+        self.after(3500,self.update_check)
         if self.settings.get("auto_daily_reports"):
             schedule_daily_jobs()
         if self.first_run:

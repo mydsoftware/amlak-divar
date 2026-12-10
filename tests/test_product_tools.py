@@ -19,7 +19,7 @@ class ProductToolsTests(unittest.TestCase):
             con.execute("CREATE TABLE leads(id INTEGER PRIMARY KEY, title TEXT)")
             con.execute("INSERT INTO leads(title) VALUES('سرنخ آزمایشی')")
     def tearDown(self):
-        product_tools.ROOT,self_backup=self.old_root,self.old_backup
+        product_tools.ROOT,product_tools.BACKUP_DIR=self.old_root,self.old_backup
         self.temp.cleanup()
 
     def test_backup_restore_roundtrip(self):

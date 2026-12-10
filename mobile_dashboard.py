@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import statistics
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,7 +19,7 @@ def build_html(db_path: str | Path) -> str:
     listings, snapshots = load_dashboard_data(db_path)
     priced = [x["price_per_meter"] for x in listings
               if x.get("price_per_meter") and x["price_per_meter"] > 0]
-    median = sorted(priced)[len(priced) // 2] if priced else None
+    median = statistics.median(priced) if priced else None
     rows = []
     for item in listings[:500]:
         title = escape(str(item.get("title") or "بدون عنوان"))

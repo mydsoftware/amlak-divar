@@ -52,7 +52,7 @@ class TermuxSupportTests(unittest.TestCase):
             "mobile_dashboard.py",
         )
         visible_line = re.compile(
-            r"(?<!window\\.)print\\(|input\\(|say\\(|read -r -p|echo |"
+            r"(?<!window\.)print\(|input\(|say\(|read -r -p|echo |"
             r"ArgumentParser\(|help=|raise (?:ValueError|RuntimeError)"
         )
         persian = re.compile(r"[\u0600-\u06FF]")

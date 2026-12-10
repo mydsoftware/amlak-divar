@@ -150,7 +150,7 @@ def main():
         need=json.loads(a.need.read_text(encoding="utf-8")); matches=match_buyer_needs(rows,need,a.limit)
         OUT.mkdir(parents=True,exist_ok=True); path=OUT/"buyer_matches.json"
         path.write_text(json.dumps({"need":need,"match_count":len(matches),"matches":matches},ensure_ascii=False,indent=2),encoding="utf-8")
-        print(f"file haye motabegh: {len(matches)} | خروجی: {path}")
+        print(f"file haye motabegh: {len(matches)} | khoroji: {path}")
         for x in matches[:10]: print(f"{x['match_score']}٪ | {x['title']} | {x['neighborhood']} | {x['total_price'] or 'gheymat namoshakhas'}")
         return
     report=build_intelligence_report(a.db,a.min_samples,a.discount); jp,cp=export_report(report)

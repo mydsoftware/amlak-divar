@@ -51,10 +51,10 @@ class TermuxSupportTests(unittest.TestCase):
             "campaign_reports.py",
         )
         visible_line = re.compile(
-            r"print\\(|input\\(|say\\(|read -r -p|echo |"
-            r"ArgumentParser\\(|help=|raise (?:ValueError|RuntimeError)"
+            r"print\(|input\(|say\(|read -r -p|echo |"
+            r"ArgumentParser\(|help=|raise (?:ValueError|RuntimeError)"
         )
-        persian = re.compile(r"[\\u0600-\\u06FF]")
+        persian = re.compile(r"[\u0600-\u06FF]")
         for filename in ui_files:
             source = (ROOT / filename).read_text(encoding="utf-8")
             for number, line in enumerate(source.splitlines(), start=1):

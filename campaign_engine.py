@@ -185,6 +185,25 @@ def set_campaign_status(
             raise ValueError("کمپین پیدا نشد.")
 
 
+def update_actual_cost(
+    campaign_id: int,
+    amount: float,
+    *,
+    add: bool = False,
+    db_path: str | Path = DEFAULT_DB,
+) -> None:
+    if amount < 0:
+        raise ValueError("هزینه نمی‌تواند منفی باشد.")
+    with connect(db_path) as con:
+        if not con.execute("SELECT 1 FROM campaigns WHERE id=?", (campaign_id,)).fetchone():
+            raise ValueError("کمپین پیدا نشد.")
+        operator = "+" if add else "="
+        con.execute(
+            f"UPDATE campaigns SET actual_cost=actual_cost {operator} ?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            (float(amount), campaign_id),
+        )
+
+
 def record_event(
     campaign_id: int,
     event_type: str,
@@ -285,6 +304,11 @@ def main() -> None:
     event.add_argument("--lead-id", type=int)
     event.add_argument("--details", default="")
 
+    cost = sub.add_parser("cost", help="ثبت هزینه واقعی کمپین")
+    cost.add_argument("campaign_id", type=int)
+    cost.add_argument("amount", type=float)
+    cost.add_argument("--add", action="store_true", help="افزودن به هزینه قبلی؛ در غیر این صورت مقدار جایگزین می‌شود")
+
     metrics = sub.add_parser("metrics", help="شاخص‌های یک کمپین")
     metrics.add_argument("campaign_id", type=int)
 
@@ -303,6 +327,9 @@ def main() -> None:
         elif args.command == "status":
             set_campaign_status(args.campaign_id, args.value, args.db)
             _json({"updated": True, "campaign_id": args.campaign_id, "status": args.value})
+        elif args.command == "cost":
+            update_actual_cost(args.campaign_id, args.amount, add=args.add, db_path=args.db)
+            _json({"updated": True, "campaign_id": args.campaign_id, "amount": args.amount, "mode": "add" if args.add else "set"})
         elif args.command == "event":
             result = record_event(
                 args.campaign_id, args.type, lead_id=args.lead_id,

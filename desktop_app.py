@@ -21,6 +21,7 @@ class DesktopApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} | نسخه {APP_VERSION}")
+        self.first_run=not (ROOT/"config.json").exists()
         self.settings=load_settings()
         self.geometry("1180x780"); self.minsize(980,650)
         self.option_add("*Font","Tahoma 9")
@@ -29,7 +30,7 @@ class DesktopApp(tk.Tk):
         self._style(); self._build(); self.refresh_all()
         if self.settings.get("auto_daily_reports"):
             schedule_daily_jobs()
-        if not (ROOT/"config.json").exists():
+        if self.first_run:
             self.after(800,self.settings_dialog)
 
     def _style(self):

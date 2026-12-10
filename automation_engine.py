@@ -244,6 +244,17 @@ def schedule_daily_jobs(db_path: str | Path = DB) -> list[int]:
     return created
 
 
+def main_worker_loop(poll_seconds: float = 5, db_path: str | Path = DB) -> None:
+    recover_stale_tasks(db_path)
+    print("Worker فعال شد؛ برای توقف Ctrl+C را بزنید.")
+    try:
+        while True:
+            if not is_paused(db_path) and not run_once(db_path):
+                time.sleep(max(1, poll_seconds))
+    except KeyboardInterrupt:
+        print("Worker متوقف شد.")
+
+
 def run_once(db_path: str | Path = DB) -> bool:
     if is_paused(db_path):
         return False
@@ -413,14 +424,7 @@ def main() -> None:
     elif args.cmd == "schedule-daily":
         print("وظایف روزانه:", schedule_daily_jobs())
     elif args.cmd == "worker":
-        recover_stale_tasks()
-        print("Worker فعال شد؛ برای توقف Ctrl+C را بزنید.")
-        try:
-            while True:
-                if not is_paused() and not run_once():
-                    time.sleep(max(1, args.poll_seconds))
-        except KeyboardInterrupt:
-            print("Worker متوقف شد.")
+        main_worker_loop(args.poll_seconds)
     elif args.cmd == "daily-report":
         out = ROOT / "output" / f"daily-summary-{date.today().isoformat()}.json"
         out.parent.mkdir(parents=True, exist_ok=True)

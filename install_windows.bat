@@ -13,9 +13,9 @@ if not exist ".venv\Scripts\python.exe" (
   if errorlevel 1 goto failed
 )
 call ".venv\Scripts\activate.bat"
-python -m pip install --upgrade pip
+python -m pip install --upgrade pip -i https://mirror-pypi.runflare.com/simple
 if errorlevel 1 goto failed
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -i https://mirror-pypi.runflare.com/simple
 if errorlevel 1 goto failed
 echo.
 echo Installation completed. Run run_dashboard.bat or run_scraper.bat.

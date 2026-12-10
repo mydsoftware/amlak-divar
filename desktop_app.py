@@ -11,6 +11,7 @@ from automation_engine import (AutomationWorker, assistant_answer, build_daily_s
     enqueue, list_tasks, prioritize_leads, set_paused, is_paused, schedule_daily_jobs)
 from product_tools import create_backup, restore_backup
 from update_manager import check_latest_release
+from config_manager import load_settings, save_settings
 from version import APP_NAME, APP_VERSION
 
 ROOT=Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parent
@@ -20,11 +21,16 @@ class DesktopApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} | نسخه {APP_VERSION}")
+        self.settings=load_settings()
         self.geometry("1180x780"); self.minsize(980,650)
         self.option_add("*Font","Tahoma 9")
         self.worker=AutomationWorker(); self.worker.start()
         self.protocol("WM_DELETE_WINDOW",self.close)
         self._style(); self._build(); self.refresh_all()
+        if self.settings.get("auto_daily_reports"):
+            schedule_daily_jobs()
+        if not (ROOT/"config.json").exists():
+            self.after(800,self.settings_dialog)
 
     def _style(self):
         style=ttk.Style(self)
@@ -84,6 +90,7 @@ class DesktopApp(tk.Tk):
         ttk.Button(row,text="ساخت بسته پشتیبان/انتقال",command=self.backup).pack(side="right",padx=4)
         ttk.Button(row,text="بازیابی از بسته",command=self.restore).pack(side="right",padx=4)
         ttk.Button(row,text="بررسی به‌روزرسانی",command=self.update_check).pack(side="right",padx=4)
+        ttk.Button(row,text="تنظیمات اولیه",command=self.settings_dialog).pack(side="right",padx=4)
         ttk.Button(row,text="بازکردن پوشه خروجی",command=lambda:webbrowser.open((ROOT/"output").as_uri())).pack(side="right",padx=4)
         ttk.Label(self.maintenance,text="بسته انتقال شامل بانک آگهی‌ها، بانک سرنخ‌ها، وضعیت استخراج و نقشه محلی است. پیش از بازیابی، نسخه پشتیبان فعلی ساخته می‌شود.",wraplength=900,justify="right").pack(anchor="e",pady=12)
         self.maintenance_status=ttk.Label(self.maintenance,text="اطلاعات نسخه و به‌روزرسانی از GitHub Releases بررسی می‌شود.",wraplength=900)
@@ -98,7 +105,7 @@ class DesktopApp(tk.Tk):
 
     def quick_scrape(self):
         dialog=tk.Toplevel(self); dialog.title("تنظیم استخراج زمان‌بندی‌شده"); dialog.geometry("440x350"); dialog.transient(self); dialog.grab_set()
-        vars={key:tk.StringVar(value=value) for key,value in {"apartment-sell":"100","house-villa-sell":"100","plot-old":"100","every":"1440","districts":""}.items()}
+        vars={key:tk.StringVar(value=value) for key,value in {"apartment-sell":str(self.settings["apartment_target"]),"house-villa-sell":str(self.settings["villa_target"]),"plot-old":str(self.settings["land_target"]),"every":str(self.settings["scrape_interval_minutes"]),"districts":""}.items()}
         form=ttk.Frame(dialog,padding=14); form.pack(fill="both",expand=True)
         for label,key in [("تعداد آپارتمان","apartment-sell"),("تعداد ویلایی","house-villa-sell"),("تعداد زمین","plot-old"),("تکرار (دقیقه؛ ۱۴۴۰=روزانه)","every"),("محله‌ها (اختیاری، با ویرگول)","districts")]:
             ttk.Label(form,text=label).pack(anchor="e")
@@ -106,13 +113,35 @@ class DesktopApp(tk.Tk):
         def submit():
             try:
                 payload={"targets":{"apartment-sell":int(vars["apartment-sell"].get()),"house-villa-sell":int(vars["house-villa-sell"].get()),"plot-old":int(vars["plot-old"].get())},
-                         "districts":[x.strip() for x in vars["districts"].get().split(",") if x.strip()]}
+                         "districts":[x.strip() for x in vars["districts"].get().split(",") if x.strip()],"city_id":self.settings["city_id"]}
                 every=int(vars["every"].get())
                 if any(v<0 for v in payload["targets"].values()) or every<60: raise ValueError("تعدادها منفی نباشند و فاصله تکرار حداقل ۶۰ دقیقه باشد.")
                 self.add_task("scrape",payload,recurring=every if messagebox.askyesno("تکرار خودکار","این استخراج به‌صورت دوره‌ای تکرار شود؟") else None)
                 dialog.destroy()
             except Exception as exc: messagebox.showerror("ورودی نامعتبر",str(exc))
         ttk.Button(form,text="ثبت در صف",command=submit).pack(anchor="e")
+
+    def settings_dialog(self):
+        dialog=tk.Toplevel(self); dialog.title("تنظیمات اولیه برنامه"); dialog.geometry("420x390"); dialog.transient(self); dialog.grab_set()
+        fields={"city_name":"نام شهر","city_id":"شناسه شهر دیوار","apartment_target":"سهمیه آپارتمان","villa_target":"سهمیه ویلایی","land_target":"سهمیه زمین","scrape_interval_minutes":"فاصله استخراج خودکار (دقیقه)"}
+        vars={key:tk.StringVar(value=str(self.settings.get(key,""))) for key in fields}
+        form=ttk.Frame(dialog,padding=14); form.pack(fill="both",expand=True)
+        for key,label in fields.items():
+            ttk.Label(form,text=label).pack(anchor="e")
+            ttk.Entry(form,textvariable=vars[key],justify="right").pack(fill="x",pady=(0,6))
+        auto=tk.BooleanVar(value=bool(self.settings.get("auto_daily_reports")))
+        ttk.Checkbutton(form,text="فعال‌سازی خودکار گزارش‌ها و پشتیبان روزانه",variable=auto).pack(anchor="e",pady=8)
+        def save():
+            try:
+                values={key:vars[key].get() for key in fields}
+                for key in ("apartment_target","villa_target","land_target","scrape_interval_minutes"): values[key]=int(values[key])
+                values["auto_daily_reports"]=auto.get()
+                self.settings=save_settings(values)
+                if auto.get(): schedule_daily_jobs()
+                messagebox.showinfo("ذخیره شد","تنظیمات برنامه ذخیره شد.")
+                dialog.destroy()
+            except Exception as exc: messagebox.showerror("تنظیمات نامعتبر",str(exc))
+        ttk.Button(form,text="ذخیره تنظیمات",command=save).pack(anchor="e")
 
     def schedule_daily(self):
         try:

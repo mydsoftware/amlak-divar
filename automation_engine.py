@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA = ROOT / "data"
 DB = DATA / "automation.sqlite3"
 CRM_DB = ROOT / "agent divar" / "data" / "leads.sqlite3"

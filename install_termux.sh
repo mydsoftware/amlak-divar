@@ -9,7 +9,7 @@ if [[ -z "${PREFIX:-}" || "$PREFIX" != *com.termux* ]]; then
   exit 1
 fi
 
-echo "[1/5] beroozresani makhazan Termux"
+echo "[1/5] beroozrasani makhazan Termux"
 pkg update -y
 pkg upgrade -y
 pkg install -y tur-repo

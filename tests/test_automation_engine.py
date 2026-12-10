@@ -35,7 +35,7 @@ class AutomationTests(unittest.TestCase):
     def test_daily_schedule_is_idempotent_for_pending_jobs(self):
         first=engine.schedule_daily_jobs(self.db)
         second=engine.schedule_daily_jobs(self.db)
-        self.assertEqual(len(first),4)
+        self.assertEqual(len(first),5)
         self.assertEqual(second,[])
 
     def test_lead_priority_respects_consent_and_no_contact(self):

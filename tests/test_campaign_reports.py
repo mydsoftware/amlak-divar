@@ -56,6 +56,22 @@ class CampaignReportsTests(unittest.TestCase):
         self.assertIn("چاپ / ذخیره PDF", html_file.read_text(encoding="utf-8"))
         self.assertIn("نسخه A", html_file.read_text(encoding="utf-8"))
 
+    def test_conversion_summary_includes_customer_stage_across_campaigns(self):
+        first = create_campaign("کمپین دارای رویداد", db_path=self.crm)
+        second = create_campaign("کمپین مشتری", db_path=self.crm)
+        with connect(self.crm) as con:
+            con.execute(
+                "INSERT INTO leads(campaign_id,ad_url,title,consent_status,stage) VALUES(?,?,?,?,?)",
+                (first, "https://divar.ir/v/conv1", "مشتری اول", "رضایت ثبت‌شده", "مشتری"),
+            )
+            con.execute(
+                "INSERT INTO leads(campaign_id,ad_url,title,consent_status,stage) VALUES(?,?,?,?,?)",
+                (second, "https://divar.ir/v/conv2", "مشتری دوم", "رضایت ثبت‌شده", "مشتری"),
+            )
+        record_event(first, "conversion", db_path=self.crm)
+        report = build_report(self.crm, self.listings)
+        self.assertEqual(report["summary"]["conversions"], 2)
+
     def test_monthly_bucket(self):
         campaign_id = create_campaign("کمپین ماهانه", db_path=self.crm)
         with connect(self.crm) as con:

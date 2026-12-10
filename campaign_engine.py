@@ -6,11 +6,13 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-DEFAULT_DB = Path(__file__).resolve().parent / "agent divar" / "data" / "leads.sqlite3"
+DEFAULT_ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+DEFAULT_DB = DEFAULT_ROOT / "agent divar" / "data" / "leads.sqlite3"
 STATUSES = {"draft", "scheduled", "active", "paused", "completed", "archived"}
 EVENT_TYPES = {
     "lead": "ثبت سرنخ",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,7 @@ def build_health_status(db_path: str | Path,
         result["status"] = "degraded"
     else:
         try:
-            with _readonly_connection(ads_db) as con:
+            with closing(_readonly_connection(ads_db)) as con:
                 check = con.execute("PRAGMA quick_check").fetchone()
                 integrity = str(check[0]) if check else "unknown"
                 result["database"]["integrity"] = integrity
@@ -51,7 +52,7 @@ def build_health_status(db_path: str | Path,
 
     if automation_db.is_file():
         try:
-            with _readonly_connection(automation_db) as con:
+            with closing(_readonly_connection(automation_db)) as con:
                 tables = {row[0] for row in con.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )}

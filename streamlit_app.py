@@ -6,9 +6,12 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+import streamlit.components.v1 as components
 
 from dashboard_data import load_dashboard_data
 from dashboard_insights import build_dashboard_insights
+from property_map import build_map_html
+from listing_monitor import list_alerts
 
 st.set_page_config(page_title="داشبورد بازار املاک دزفول", page_icon="🏠",
                    layout="wide", initial_sidebar_state="expanded")
@@ -141,18 +144,17 @@ with right:
         fig.update_layout(height=420, legend_title_text="دسته")
         st.plotly_chart(fig, use_container_width=True)
 
-st.subheader("نقشه پراکندگی آگهی‌ها")
-mapped = filtered.dropna(subset=["latitude", "longitude"]).copy()
-mapped = mapped[
-    mapped["latitude"].between(-90, 90)
-    & mapped["longitude"].between(-180, 180)
-]
-if mapped.empty:
-    st.info("مختصات جغرافیایی معتبری برای نمایش روی نقشه وجود ندارد.")
-else:
-    map_data = mapped.rename(columns={"latitude": "lat", "longitude": "lon"})[["lat", "lon"]]
-    st.map(map_data, zoom=11, use_container_width=True)
-    st.caption(f"{len(mapped):,} آگهی دارای مختصات؛ بخشی از موقعیت‌ها ممکن است تقریبی باشند.")
+st.subheader("نقشه تعاملی املاک")
+boundary_path = Path(__file__).resolve().parent / "data" / "neighborhoods_dezful.geojson"
+try:
+    import json
+    boundaries = json.loads(boundary_path.read_text(encoding="utf-8")) if boundary_path.exists() else None
+except (OSError, ValueError):
+    boundaries = None
+components.html(
+    build_map_html(filtered.to_dict(orient="records"), boundaries),
+    height=650, scrolling=False,
+)
 
 st.subheader("روند تغییر میانه قیمت")
 if snapshots:
@@ -180,3 +182,15 @@ st.dataframe(display, use_container_width=True, hide_index=True,
 csv = display.to_csv(index=False).encode("utf-8-sig")
 st.download_button("دریافت فهرست فیلترشده CSV", csv, "dezful_listings.csv", "text/csv")
 st.caption("منبع: پایگاه داده محلی استخراج‌شده از آگهی‌های دیوار. اعداد صرفاً شاخص آگهی‌های ثبت‌شده هستند.")
+
+
+st.subheader("هشدارهای پایش خودکار")
+alerts = list_alerts(db_path, 100)
+if alerts:
+    alert_frame = pd.DataFrame(alerts)
+    st.dataframe(
+        alert_frame[["created_at", "alert_type", "title", "message", "old_value", "new_value", "token"]],
+        use_container_width=True, hide_index=True,
+    )
+else:
+    st.info("هشداری ثبت نشده است. ابتدا چرخه پایش خودکار را از مدیریت اتوماسیون زمان‌بندی و اجرا کنید.")

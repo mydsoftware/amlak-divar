@@ -15,6 +15,7 @@ def main():
         print("7) dastyar")
         print("8) kholase rooz")
         print("9) ejraye Worker (baraye khorooj Ctrl+C)")
+        print("10) zamanbandi payesh agahi va etela resani har 6 saat")
         print("0) khorooj")
         choice=input("entekhab: ").strip()
         try:
@@ -36,6 +37,14 @@ def main():
             elif choice=="9":
                 import automation_engine
                 automation_engine.main_worker_loop()
+            elif choice=="10":
+                pending = any(x["task_type"] == "monitor_listings" and x["recurring_minutes"] == 360
+                              and x["status"] in {"queued", "running"} for x in list_tasks(limit=500))
+                if pending:
+                    print("zamanbandi payesh ghablan sabt shode ast.")
+                else:
+                    payload={"targets":{"apartment-sell":50,"house-villa-sell":50,"plot-old":50},"districts":[]}
+                    print("vazife payesh:",enqueue("monitor_listings",payload,recurring_minutes=360,priority=20,max_attempts=2))
         except KeyboardInterrupt: print("\nBe menoye asli bargashtid.")
         except Exception as exc: print("khata:",exc)
 

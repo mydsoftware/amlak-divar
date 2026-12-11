@@ -22,7 +22,7 @@ DB = DATA / "automation.sqlite3"
 CRM_DB = ROOT / "agent divar" / "data" / "leads.sqlite3"
 STOP = threading.Event()
 PAUSE = threading.Event()
-TASK_TYPES = {"scrape", "market_report", "market_intelligence", "campaign_report", "backup", "daily_report"}
+TASK_TYPES = {"scrape", "monitor_listings", "market_report", "market_intelligence", "campaign_report", "backup", "daily_report"}
 
 
 def connect(db_path: str | Path = DB) -> sqlite3.Connection:
@@ -179,7 +179,7 @@ def _finish(task: dict[str, Any], *, success: bool, error: str = "",
 
 def execute_task(task: dict[str, Any]) -> None:
     kind, payload = task["task_type"], task["payload"]
-    if kind == "scrape":
+    if kind in {"scrape", "monitor_listings"}:
         import scrape_dezful as scraper
         from datetime import date as date_type
         state = scraper.load_state()
@@ -204,6 +204,16 @@ def execute_task(task: dict[str, Any]) -> None:
             scraper.export_excel(conn)
         finally:
             conn.close()
+        if kind == "monitor_listings":
+            from listing_monitor import scan_database, export_alert_report
+            result = scan_database(DATA / "amlak.sqlite3")
+            out = ROOT / "output" / "listing-monitor.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+            export_alert_report(DATA / "amlak.sqlite3", ROOT / "output" / "listing-alerts.json")
+            from market_intelligence import build_intelligence_report, export_report
+            report = build_intelligence_report(DATA / "amlak.sqlite3")
+            export_report(report, ROOT / "output")
         return
     if kind == "market_report":
         subprocess.run([sys.executable, str(ROOT / "market_report.py")], cwd=ROOT, check=True, timeout=3600)
@@ -245,6 +255,10 @@ def schedule_daily_jobs(db_path: str | Path = DB) -> list[int]:
     for kind in ("market_report", "market_intelligence", "campaign_report", "backup", "daily_report"):
         if (kind, 1440) not in signatures:
             created.append(enqueue(kind, recurring_minutes=1440, priority=30, db_path=db_path))
+    if ("monitor_listings", 360) not in signatures:
+        payload = {"targets": {"apartment-sell": 50, "house-villa-sell": 50, "plot-old": 50}, "districts": []}
+        created.append(enqueue("monitor_listings", payload, recurring_minutes=360,
+                               priority=20, max_attempts=2, db_path=db_path))
     return created
 
 

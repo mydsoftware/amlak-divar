@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mobile_dashboard import build_csv, build_html
+from mobile_dashboard import build_alerts_html, build_csv, build_html, build_map_page
 
 
 class MobileDashboardTests(unittest.TestCase):
@@ -42,6 +42,10 @@ class MobileDashboardTests(unittest.TestCase):
         page = build_html(self.db)
         self.assertNotIn("<script>", page)
         self.assertIn("&lt;script&gt;", page)
+
+    def test_map_and_alert_pages_are_available(self):
+        self.assertIn('نقشه هوشمند املاک', build_map_page(self.db))
+        self.assertIn('هشدارهای پایش آگهی‌ها', build_alerts_html(self.db))
 
     def test_csv_has_bom_and_listing(self):
         content = build_csv(self.db)

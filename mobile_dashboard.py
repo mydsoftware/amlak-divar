@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 
 from dashboard_data import load_dashboard_data
 from dashboard_insights import build_dashboard_insights
+from property_map import build_map_html
+from listing_monitor import list_alerts
 
 
 def build_html(db_path: str | Path) -> str:
@@ -48,6 +50,7 @@ def build_html(db_path: str | Path) -> str:
         for x in insights["trends"][:20]
     ) or '<tr><td colspan="4">برای محاسبه روند، حداقل دو snapshot لازم است.</td></tr>'
     median_text = f"{median:,.0f} تومان" if median is not None else "—"
+    alert_count = len(list_alerts(db_path, 500))
     return f"""<!doctype html>
 <html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>داشبورد املاک دزفول</title>
@@ -67,13 +70,39 @@ a,button{{color:#0757a6}}.actions{{display:flex;gap:12px;flex-wrap:wrap;margin:1
 <div class="card">میانه قیمت هر متر<div class="value">{escape(median_text)}</div></div>
 <div class="card">تعداد snapshot<div class="value">{len(snapshots):,}</div></div>
 </div>
-<div class="actions"><a href="/export.csv">دریافت خروجی CSV</a><a href="/">بازخوانی صفحه</a></div>
+<div class="actions"><a href="/map">نقشه هوشمند املاک</a><a href="/alerts">هشدارها ({alert_count})</a><a href="/export.csv">دریافت خروجی CSV</a><a href="/">بازخوانی صفحه</a></div>
 <section><h2>تحلیل بازار به تفکیک محله</h2><div class="table-wrap"><table><thead><tr><th>نوع ملک</th><th>محله</th><th>نمونه</th><th>میانه هر متر (تومان)</th><th>اعتبار نمونه</th></tr></thead><tbody>{group_rows}</tbody></table></div></section>
 <section><h2>فرصت‌های قیمتی نیازمند بررسی</h2><p class="note">مقایسه قیمت پیشنهادی آگهی با میانه نمونه مرجع؛ به معنی قطعی بودن زیرقیمت نیست.</p><div class="table-wrap"><table><thead><tr><th>ملک</th><th>محله</th><th>قیمت متری</th><th>مرجع متری</th><th>اختلاف</th><th>لینک</th></tr></thead><tbody>{opportunity_rows}</tbody></table></div></section>
 <section><h2>تغییرات تاریخی قیمت</h2><div class="table-wrap"><table><thead><tr><th>محله</th><th>نوع ملک</th><th>تغییر میانه</th><th>آخرین ثبت</th></tr></thead><tbody>{trend_rows}</tbody></table></div></section>
 <section><h2>کیفیت داده‌ها</h2><p>فاقد قیمت متری: {insights["data_quality"]["missing_price_per_meter"]:,} | فاقد متراژ: {insights["data_quality"]["missing_area"]:,} | محله نامشخص: {insights["data_quality"]["unknown_neighborhood"]:,}</p></section>
 <section><h2>آخرین آگهی‌ها</h2><div class="table-wrap"><table><thead><tr><th>عنوان</th><th>دسته</th><th>محله</th><th>متراژ</th><th>قیمت کل</th><th>قیمت متری</th><th>لینک</th></tr></thead><tbody>{table}</tbody></table></div></section>
 <p class="note">سرور فقط روی localhost اجرا می‌شود و به شبکه عمومی متصل نیست.</p></main></html>"""
+
+
+def build_map_page(db_path: str | Path) -> str:
+    listings, _ = load_dashboard_data(db_path)
+    boundary_path = Path(__file__).resolve().parent / "data" / "neighborhoods_dezful.geojson"
+    boundaries = None
+    try:
+        import json
+        if boundary_path.exists():
+            boundaries = json.loads(boundary_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        boundaries = None
+    return build_map_html(listings, boundaries)
+
+
+def build_alerts_html(db_path: str | Path) -> str:
+    rows = list_alerts(db_path, 300)
+    table = "".join(
+        f'<tr><td>{escape(str(x["created_at"]))}</td><td>{escape("آگهی جدید" if x["alert_type"] == "new_listing" else ("تکراری احتمالی" if x["alert_type"] == "possible_duplicate" else "تغییر قیمت"))}</td><td>{escape(str(x["title"]))}</td><td>{escape(str(x["message"]))}</td><td>{escape(str(x["old_value"] if x["old_value"] is not None else "—"))}</td><td>{escape(str(x["new_value"] if x["new_value"] is not None else "—"))}</td><td><a href="https://divar.ir/v/{escape(str(x["token"]), quote=True)}" rel="noopener">مشاهده</a></td></tr>'
+        for x in rows
+    ) or '<tr><td colspan="7">هنوز هشداری ثبت نشده است.</td></tr>'
+    return f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>هشدارهای املاک</title>
+<style>body{{font-family:Tahoma,Arial;background:#f4f6f8;padding:16px;color:#18212b}}main{{max-width:1100px;margin:auto;background:#fff;padding:16px;border-radius:12px}}.wrap{{overflow:auto}}table{{border-collapse:collapse;width:100%;min-width:760px}}td,th{{padding:10px;border-bottom:1px solid #ddd;text-align:right;font-size:13px}}a{{color:#0757a6}}</style>
+<main><h1>هشدارهای پایش آگهی‌ها</h1><p>هشدارها پس از اجرای چرخه پایش ثبت می‌شوند.</p><p><a href="/">بازگشت به داشبورد</a> | <a href="/map">نقشه املاک</a></p>
+<div class="wrap"><table><thead><tr><th>زمان</th><th>نوع</th><th>عنوان</th><th>شرح</th><th>قیمت قبلی</th><th>قیمت جدید</th><th>آگهی</th></tr></thead><tbody>{table}</tbody></table></div></main></html>"""
 
 
 def build_csv(db_path: str | Path) -> bytes:
@@ -93,6 +122,14 @@ def make_handler(db_path: str | Path):
             path = urlparse(self.path).path
             if path == "/":
                 body = build_html(db_path).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+            elif path == "/map":
+                body = build_map_page(db_path).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+            elif path == "/alerts":
+                body = build_alerts_html(db_path).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
             elif path == "/export.csv":
